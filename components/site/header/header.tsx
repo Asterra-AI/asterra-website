@@ -15,7 +15,7 @@ const SCROLL_THRESHOLD = 24;
 
 /** Routes whose first screen is the painted sky, so the bar starts transparent with white content. */
 function hasOverlayHero(pathname: string) {
-  return pathname === "/" || pathname.startsWith("/for/");
+  return pathname.startsWith("/for/");
 }
 
 export function Header() {

@@ -11,9 +11,10 @@ const TURN_MS = 2600;
 
 /**
  * A scripted stand-in for the real call. Same surface the live hook will
- * have: status, elapsed seconds, transcript lines, start, end, say.
+ * have: status, elapsed seconds, transcript lines, start, end, say. It
+ * answers as `restaurant`, the name the visitor typed or the sample's own.
  */
-export function useMockCall(concept: Concept) {
+export function useMockCall(concept: Concept, restaurant: string = concept.name) {
   const [status, setStatus] = useState<CallStatus>("idle");
   const [elapsed, setElapsed] = useState(0);
   const [lines, setLines] = useState<Line[]>([]);
@@ -44,10 +45,14 @@ export function useMockCall(concept: Concept) {
     later(RING_MS, () => {
       setStatus("live");
       ticker.current = setInterval(() => setElapsed((s) => s + 1), 1000);
-      concept.script.forEach((line, i) => later(400 + i * TURN_MS, () => setLines((l) => [...l, line])));
+      // The sample answers as whichever restaurant the visitor named.
+      concept.script.forEach((line, i) => {
+        const text = line.text.split(concept.name).join(restaurant);
+        later(400 + i * TURN_MS, () => setLines((l) => [...l, { ...line, text }]));
+      });
       later(CALL_LIMIT_SECONDS * 1000, end);
     });
-  }, [clear, later, concept, end]);
+  }, [clear, later, concept, restaurant, end]);
 
   /** The caller says something (a "Try asking" chip). The restaurant answers. */
   const say = useCallback(

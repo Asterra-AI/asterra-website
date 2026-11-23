@@ -4,6 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import type { Line } from "./use-mock-call";
 import { cn } from "@/lib/utils";
 
+/**
+ * The call as captions: the last two things said, set in type on the page.
+ * The newest is in ink; the one before it steps back.
+ */
 export function Transcript({
   lines,
   restaurant,
@@ -14,25 +18,40 @@ export function Transcript({
   className?: string;
 }) {
   const shown = lines.slice(-2);
+  const first = lines.length - shown.length;
   return (
-    <div aria-live="polite" className={cn("flex min-h-[4.5rem] flex-col justify-end gap-2", className)}>
+    <div
+      aria-live="polite"
+      className={cn(
+        "flex min-h-[10.5rem] w-full flex-col items-center justify-end gap-5 text-center",
+        className,
+      )}
+    >
       <AnimatePresence initial={false} mode="popLayout">
-        {shown.map((line, i) => (
-          <motion.p
-            key={`${lines.length - shown.length + i}-${line.who}`}
-            layout
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className="text-[15px] leading-snug"
-          >
-            <span className={cn("mr-2 font-semibold", line.who === "ai" ? "text-ink" : "text-ink-3")}>
-              {line.who === "ai" ? restaurant : "You"}
-            </span>
-            <span className={line.who === "ai" ? "text-ink-2" : "text-ink"}>{line.text}</span>
-          </motion.p>
-        ))}
+        {shown.map((line, i) => {
+          const newest = i === shown.length - 1;
+          return (
+            <motion.div
+              key={`${first + i}-${line.who}`}
+              layout
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: newest ? 1 : 0.5, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ type: "spring", stiffness: 320, damping: 30 }}
+              className="w-full max-w-[40ch]"
+            >
+              <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2">
+                {line.who === "ai" ? restaurant : "You"}
+              </p>
+              <p
+                dir="auto"
+                className="mt-1.5 text-balance text-[19px] font-medium leading-snug text-ink sm:text-[22px]"
+              >
+                {line.text}
+              </p>
+            </motion.div>
+          );
+        })}
       </AnimatePresence>
     </div>
   );
