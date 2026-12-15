@@ -45,7 +45,7 @@ export function Wordmark() {
   }, [still]);
 
   return (
-    <div aria-hidden className="relative h-[clamp(190px,34vw,480px)] overflow-hidden">
+    <div aria-hidden className="relative h-[clamp(190px,35.7vw,504px)] overflow-hidden">
       {/* Sized and placed as `place` in light.ts does it. */}
       <div className="container-site absolute inset-0 flex items-end">
         <div style={plain} className="aspect-[238/72] shrink-0" />

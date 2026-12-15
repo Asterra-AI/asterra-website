@@ -1,22 +1,21 @@
 /**
  * The light on the footer's wordmark, drawn by the graphics card.
  *
- * A dark room with mist in it, and one very bright light just out of frame
- * on the right. The light is seen only where it meets the mist: blown out
- * to near white beside the source, thinning through a cool steel grey to
- * nothing: grey at first glance, not blue. It is a cone lying on its side,
- * about as tall as the word where it comes in and drawn out thin the whole
- * length of it, and the mist in it is uneven and drifts slowly, so the cone has wisps and
- * soft streaks in it, no edge that could be drawn, and never sits still.
+ * A dark room with mist in it, and one bright lamp just off the right edge,
+ * level with the middle of the small letters. Everything seen is that one
+ * lamp: there is no other light, and nothing has a brightness of its own.
  *
- * The word hangs inside that mist, not in front of it. It has no light of
- * its own, and it is lit as one thing, star and all: almost solid white by
- * the source, and darker by one unbroken fall all the way to the star's far
- * tip, which is only just there. Each letter is a little darker toward its
- * foot, never much. Some of the mist is behind the letters and a thin
- * part of the same mist is in front, so a wisp can be followed from the
- * dark beside a letter across its face. Where the light is strong it blooms
- * round the edges.
+ * What reaches any point is decided once, by how far it is from the lamp and
+ * by how much low mist lies between them. The mist glows by that amount, and
+ * the word is lit by that amount. So the mist is brightest right by the lamp
+ * and gone within the length of the word, and the word, star and all, is one
+ * shape that darkens from its upper right to its lower left, where it all but
+ * leaves the page.
+ *
+ * The mist is a bank lying along the lamp's level, as much above the letters
+ * as below: a soft body with loose, blurred streams in it that run away from
+ * the lamp. By the lamp it is one even glow. Some of it is behind the letters
+ * and a thin part of it is in front.
  *
  * The light is not on to begin with. It comes up the first time the footer is
  * seen. With reduced motion it is simply on, and the mist does not move.
@@ -33,14 +32,14 @@ const SHEET = [2048, 1024] as const;
  */
 export const INK = [3.5 / 238, 234.5 / 238] as const;
 
-/** How far past the word's last letter the light is meant to stand, in widths of the word from its left edge. */
-const PAST = 1.12;
-/** How far down the word's picture the light and the middle of its cone are: the middle of the small letters. */
-const LEVEL = 0.58;
+/** How far past the screen's right edge the lamp stands, in widths of the word: just out of sight. */
+const OFF = 0.02;
+/** How far down the word's picture the lamp is: halfway between the top (26.4) and the bottom (54.55) of the last "a". */
+const LEVEL = (26.4 + 54.55) / 2 / 72;
 /** How far down the picture the letters stand: their baseline. */
 export const FOOT = 56.7 / 72;
 /** The clear space left under the letters, in heights of the picture: the mist dies away in it before the page ends. */
-export const UNDER = 0.145;
+export const UNDER = 0.207;
 /** And never less than this many px of it, on the smallest screens. */
 export const LEAST = 32;
 
@@ -59,10 +58,10 @@ export function place(w: number, h: number) {
   const x = (w - across) / 2 - INK[0] * width;
   // Low: the letters stand just above the end of the page, and the room is all above them.
   const y = h - Math.max(LEAST, height * UNDER) - height * FOOT;
-  // The light stands a little past the last letter, and on a wide screen further off, so it is never inside the frame.
+  // The lamp is always just past the right edge of the screen, however far that is from the word.
   return {
     box: [x, y, width, height] as const,
-    light: [Math.max(x + width * PAST, w * 1.015), y + height * LEVEL] as const,
+    light: [w + width * OFF, y + height * LEVEL] as const,
   };
 }
 
@@ -84,12 +83,12 @@ uniform sampler2D u_word;
 
 const vec3 INK = vec3(11.0, 11.0, 12.0) / 255.0;
 // The mist's greys, from barely lit to blown out. The steel is in the middle ones:
-// the darkest is all but neutral and the brightest all but white.
+// the darkest is all but neutral, and right by the lamp it burns out to the letters' white.
 const vec3 FAINT = vec3(21.0, 24.0, 28.0) / 255.0;
 const vec3 DIM = vec3(61.0, 69.0, 79.0) / 255.0;
 const vec3 MIST = vec3(143.0, 154.0, 166.0) / 255.0;
 const vec3 PEAK = vec3(223.0, 229.0, 235.0) / 255.0;
-// The letters at their brightest. They take almost none of the mist's colour.
+// The letters at their brightest, and the mist against the lamp. They take almost none of the mist's colour.
 const vec3 WHITE = vec3(244.0, 246.0, 248.0) / 255.0;
 const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);
 
@@ -104,7 +103,7 @@ float noise(vec2 p) {
   f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-// Mist: large soft shapes with a little finer detail on them.
+// Soft cloud: large shapes with a little finer detail on them.
 float mist(vec2 p) {
   float sum = 0.0;
   float part = 0.5;
@@ -121,7 +120,19 @@ vec3 grey(float lit) {
   vec3 c = mix(INK, FAINT, clamp(lit / 0.055, 0.0, 1.0));
   c = mix(c, DIM, clamp((lit - 0.055) / 0.192, 0.0, 1.0));
   c = mix(c, MIST, clamp((lit - 0.247) / 0.365, 0.0, 1.0));
-  return mix(c, PEAK, clamp((lit - 0.612) / 0.328, 0.0, 1.0));
+  c = mix(c, PEAK, clamp((lit - 0.612) / 0.328, 0.0, 1.0));
+  return mix(c, WHITE, clamp((lit - 0.94) / 0.06, 0.0, 1.0));
+}
+// The same with the fine detail left out: nothing in it is sharp.
+float haze(vec2 p) {
+  float sum = 0.0;
+  float part = 0.5;
+  for (int i = 0; i < 3; i++) {
+    sum += part * noise(p);
+    p = TURN * p * 2.03 + 11.7;
+    part *= 0.47;
+  }
+  return sum / 0.86;
 }
 // How much of the word there is at a point of its box. Clear outside it.
 float shape(vec2 on, float soft) {
@@ -129,103 +140,67 @@ float shape(vec2 on, float soft) {
 }
 
 void main() {
-  // This pixel, measured from the top left, and from the light in a unit that grows with the word.
+  // This pixel, measured from the top left, and where it falls on the word's picture.
   vec2 at = vec2(gl_FragCoord.x, u_size.y - gl_FragCoord.y);
-  vec2 d = (at - u_light) / (u_box.z * 0.48);
+  vec2 on = (at - u_box.xy) / u_box.zw;
   float t = u_time;
 
-  // The cone of the light, lying on its side and level with the letters: one beam. It comes in
-  // on the right a good deal taller than the word, is the height of the small letters by the
-  // "e", and has closed to nothing about the "s".
-  vec2 on = (at - u_box.xy) / u_box.zw;
-  // How far along the word from where the light is meant to stand. Measured on the word itself,
-  // so the word and the cone are lit the same however far off the screen's edge is.
-  float away = max(${PAST.toFixed(2)} - on.x, 0.0) / 0.48;
-  // Past the end of the word it opens no further, so a wide screen gets no taller a light.
-  float tall = 0.47 * (min(on.x, 1.09) - 0.36);
-  // The mist runs along the cone, so its wisps close in toward the left as the cone does.
-  float lean = d.y * 0.33 / max(tall, 0.13);
+  // THE LIGHT. One lamp, and one rule for what it gives to any point.
+  // Distance is measured in lamp-to-star lengths, so the lamp reaches the whole word and no
+  // further however wide the screen. The lamp is not a point: it has a little size.
+  float span = u_light.x - (u_box.x + ${INK[0].toFixed(4)} * u_box.z);
+  vec2 d = (at - u_light) / span;
+  // It is a good size, and seen through mist: a soft bright patch with no edge, not a point.
+  float r = sqrt(dot(d, d) + 0.0064);
+  // The mist takes light out of the air as it goes.
+  float kept = exp(-2.3 * r);
+  // And there is a low mist in the room that lies thicker the lower it is, from just under the
+  // tops of the small letters down. The lamp stands in it. Light is lost to as much of it as
+  // lies on the straight way from the lamp, so what has to travel far and low arrives weakest.
+  float sill = u_box.y + 0.44 * u_box.w;
+  float deep = max(at.y - sill, 0.0) / u_box.w;
+  float lamp = max(u_light.y - sill, 0.0) / u_box.w;
+  float fall = (at.y - u_light.y) / u_box.w;
+  float crossed = abs(fall) < 0.001 ? pow(lamp, 1.3) : (pow(deep, 2.3) - pow(lamp, 2.3)) / (2.3 * fall);
+  float through = exp(-30.0 * r * crossed) * u_power;
+  // What a surface gets falls with the square of the distance. What the mist shows falls
+  // with the distance only, since it is seen through its whole depth.
+  float direct = 1.85 * kept / (r * r) * through;
+  float air = 0.34 * kept / r * through;
 
-  // The mist, carried slowly away from the light, and stirred: the stirring is what gives it wisps.
-  vec2 p = vec2(d.x * 0.6 + t * 0.02, lean * 1.15);
+  // THE MIST. Laid out round the lamp: how far out, and which way from it.
+  float bearing = d.y / (r + 0.3);
+  // Carried slowly outward, and stirred.
+  vec2 p = vec2(r * 2.2 - t * 0.03, bearing * 3.2);
   vec2 stir = vec2(mist(p * 1.2 + vec2(0.0, t * 0.013)), mist(p * 1.2 + vec2(5.2, 1.3 - t * 0.011))) - 0.5;
-  float body = mist(p * 1.5 + stir * 1.7 + vec2(t * 0.008, 0.0));
-  // Long thin streaks in it, lying along the way the light travels.
-  float streak = mist(vec2(d.x * 0.85 + t * 0.035, lean * 3.6) + stir * 3.0);
-  // And finer curls, which only show where the light is strong enough to pick them out.
-  float curl = mist(p * 4.2 + stir * 5.5 + vec2(t * 0.03, -t * 0.012));
-  float thick = smoothstep(0.3, 0.76, body) * 0.8 + smoothstep(0.38, 0.78, streak) * 0.42;
-  float fine = 0.72 + 0.56 * smoothstep(0.3, 0.72, curl);
+  // Its body: soft, with not much in it.
+  float body = smoothstep(0.22, 0.72, mist(p * 1.7 + stir * 1.6 + vec2(0.0, t * 0.008)));
+  // In it, loose streams drawn out along the way the light travels: broad ones, and narrower
+  // ones among them. Both are out of focus, with nothing in them as fine as a line.
+  float broad = smoothstep(0.38, 0.62, haze(vec2(r * 2.4 - t * 0.05, bearing * 7.5) + stir * 1.8));
+  float narrow = smoothstep(0.4, 0.63, haze(vec2(r * 3.4 - t * 0.06, bearing * 17.0 + 3.7) + stir * 2.6));
+  float streams = 0.55 * broad + 0.45 * narrow;
+  // Close to the lamp the mist is lit right through, layer on layer, and nothing in it can be
+  // told apart: one even glow. Its body and streams come out as the light thins.
+  float told = smoothstep(0.1, 0.24, r);
+  // It is a bank along the lamp's level, as far above the small letters as below, and it has
+  // no edge: it thins from the middle of the letters outward, a long way, and gives out sooner
+  // or later as its body and its streams are thin or thick there. So its top and its underside
+  // are loose tongues along the light, never a line. It is clear of the end of the page.
+  float off = abs(on.y - ${LEVEL.toFixed(4)}) / 0.43;
+  float bank = 1.0 - smoothstep(0.35, 0.6 + 0.4 * mix(0.7, 0.3 * body + 0.7 * streams, 0.6 + 0.4 * told), off);
+  float thick = bank * mix(1.0, 0.45 + 0.3 * body + 1.0 * streams, told);
+  float glow = air * thick;
 
-  // The source itself, small and close to the edge: the bright end of the beam, not a cloud of its own.
-  float pull = 1.0 + stir.x * 0.9 + stir.y * 0.35;
-  float r = length(vec2(d.x * 0.5, d.y)) * pull;
-  float core = 4.4 * exp(-r * 15.5);
-  // What it throws: dimmer the further along the cone, and across the cone soft all the way,
-  // with no edge. The mist pulls the cone's height about, and its middle up and down.
-  float across = (d.y + stir.y * 0.1) / (max(tall, 0.0) * pull + 0.02);
-  float cone = exp(-1.6 * across * across) * smoothstep(0.36, 0.58, on.x);
-  float thrown = 2.15 / (1.0 + pow(away * pull * 2.0, 2.6));
-  float spill = thrown * cone;
+  // A thin part of the same mist hangs in front of the word, and shows where it is lit.
+  float veil = 0.24 * smoothstep(0.6, 1.6, thick) * (1.0 - exp(-5.0 * air));
 
-  // The word stands in that light, and is in its way. Each letter keeps the light off the mist
-  // just behind it, on the side away from the source: a short soft shadow, soon filled in.
-  vec2 toward = normalize(vec2((${PAST.toFixed(2)} - on.x) * u_box.z, (${LEVEL.toFixed(2)} - on.y) * u_box.w));
-  toward = toward * vec2(1.0, u_box.z / u_box.w);
-  float blur = max(2.6 - log2(2048.0 / u_box.z), 0.0);
-  float shadow = 0.0;
-  for (int i = 1; i <= 5; i++) {
-    float k = float(i) / 5.0;
-    shadow = max(shadow, shape(on + toward * k * 0.075, blur + k * 1.6) * (1.0 - k * 0.85));
-  }
-
-  // Nothing at the very top of the stage, so it meets the footer above without an edge. And
-  // nothing at its foot either: in the clear space under the letters the mist dies away, so
-  // that the page does not end by cutting through it. Only the mist. The letters are not faded.
-  float foot = u_box.y + ${FOOT.toFixed(4)} * u_box.w;
-  float low = clamp((u_size.y - at.y) / max(u_size.y - foot, 1.0), 0.0, 1.0);
-  float room = smoothstep(0.0, 0.36, at.y / u_size.y) * low * low * (3.0 - 2.0 * low) * u_power;
-  float held = 1.0 - 0.35 * shadow;
-  // The source is seen through the mist like everything else: thin where the mist is thin.
-  float near = 1.0 - smoothstep(0.0, 0.5, away);
-  float glow = (core * (0.45 + 0.9 * thick) + spill * (0.22 + 0.55 * near + 1.3 * pow(thick, 1.5)) * held) * fine;
-  // And it never burns out to a white point. Past a certain brightness it only creeps up.
-  glow = min(glow, 1.4) + 0.75 * (1.0 - exp(-max(glow - 1.4, 0.0) / 0.75));
-  glow *= room;
-
-  // The same mist is in front of the word too, a thin part of it, wherever the cone lights it.
-  // It is laid over the letters as a veil, not added as light, or it would not show on white.
-  // Only its thicker wisps show, so parts of every letter stay clear.
-  float veil = 0.3 * smoothstep(0.2, 0.85, thick * fine) * smoothstep(0.01, 0.17, spill) * u_power;
-
-  // How much light reaches the word here. One rule for all of it, the star included:
-  // it falls away along the word, steadily, and at the far end faster, but never to nothing.
-  // The mist it has come through shows in it: a letter is brighter where a wisp crosses it.
-  float along = 1.0 / (1.0 + pow(away * 0.8, 2.6));
-  float reach = along * (0.84 + 0.34 * smoothstep(0.25, 0.75, body)) * u_power;
-  float far = 1.0 / (1.0 + pow(max(away - 1.1, 0.0) / 0.75, 2.0));
-  // By the source the whole letter stands in the light. Further along, the light that reaches
-  // the word comes over the tops of the letters: what is level with it or above it is lit, and
-  // below it a letter goes steadily darker to its foot, which keeps only a fifth of the light.
-  float over = d.y + 0.075 * away + stir.y * 0.1;
-  float span = max(over, 0.0) / (max(0.27 * (on.x - 0.1), 0.0) * pull + 0.16);
-  float struck = exp(-1.2 * span * span);
-  float shade = mix(1.0, 0.2 + 0.8 * smoothstep(0.05, 0.9, struck), smoothstep(0.3, 1.3, away));
-
-  // The word: sharp where it is lit and the air is clear, softened where the light is failing
-  // or a wisp is in front of it.
-  float fuzz = (1.0 - smoothstep(0.08, 0.4, reach)) + 0.3 * veil / 0.3;
+  // THE WORD. It has the lamp's light and nothing else. Sharp where it is well lit and the
+  // air is clear, softened where the light is failing or a wisp is in front of it.
+  float fuzz = (1.0 - smoothstep(0.03, 0.45, direct)) + veil;
   float word = shape(on, max(1.3 - log2(2048.0 / u_box.z), 0.0) * fuzz);
-  float lit = 2.7 * pow(reach, 1.5) * far * shade;
-  // Nothing in the star goes right out. Its foot and its crescent, the darkest things in the
-  // word, are held just above the dark, and the floor rises a little toward its top so that
-  // the foot is never the lighter end.
-  float least = 0.062 + 0.018 * (1.0 - smoothstep(0.3, 0.78, on.y));
-  lit = max(lit, least * (1.0 - smoothstep(0.18, 0.2, on.x)) * u_power);
-  // It hides the mist behind it only as far as it can be seen at all.
-  float solid = word * smoothstep(0.1, 0.34, reach) * 0.8;
 
-  // Its bloom: the same shape, far out of focus, as bright as the letters it comes from.
+  // Its bloom: the same shape, far out of focus, as bright as the letters are seen to be.
   // It is the mist round the letters that glows, so it is the mist's colour.
   float wide = max(4.3 - log2(2048.0 / u_box.z), 0.0);
   float halo = shape(on, wide);
@@ -233,15 +208,15 @@ void main() {
     float a = float(i) * 1.0472 + 0.4;
     halo += shape(on + 0.011 * vec2(cos(a), sin(a) * u_box.z / u_box.w), wide);
   }
-  halo = halo / 7.0 * lit * 0.12 * room;
+  halo = halo / 7.0 * (1.0 - exp(-direct)) * 0.32 * bank;
 
   // Bright things roll off instead of clipping; the dark stays the page's own ink. The mist and
-  // the bloom take the mist's greys. The letters are laid over them in their own plain white.
-  float misted = 1.0 - exp(-(glow * (1.0 - solid) + halo));
-  float face = 1.0 - exp(-lit * word);
-  vec3 seen = mix(grey(misted), WHITE, face);
-  // The veil is as bright as the mist is lit where it hangs: mid grey by the source, dim far along.
-  seen = mix(seen, grey(clamp(0.2 + 2.5 * spill, 0.0, 0.612)), veil * word);
+  // the bloom take the mist's greys. The letters are their own plain white, as bright as they
+  // are lit, with the veil over them in the grey the mist is there. They stand in front of the
+  // mist behind them, and cover it exactly as far as their shape goes.
+  vec3 behind = grey(1.0 - exp(-(glow + halo)));
+  vec3 letter = mix(mix(INK, WHITE, 1.0 - exp(-direct)), grey(1.0 - exp(-glow)), veil);
+  vec3 seen = mix(behind, letter, word);
 
   // A photographic grain where there is light, which also keeps the long fades from stepping.
   float shown = max(seen.r, max(seen.g, seen.b)) - INK.b;
