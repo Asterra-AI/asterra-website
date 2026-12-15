@@ -255,7 +255,7 @@ The Groups tab claims multi-location routing and per-location menus. Ship that t
 
 **Line:** Your POS, your number, your menu. Live in about two weeks.
 
-**Left:** a row of three "works with" tiles: the Clover logo · "Your existing number" · "Your menu, pulled from your POS". Under them: "Run something else? Tell us. We'll check before you commit."
+**Left:** a row of three "works with" items: "Connects to your POS" · "Keeps your existing number" · "Your menu, pulled from your POS". Under them: "Not sure about your setup? Tell us what you run. We'll check before you commit."
 
 **Right:** a vertical timeline with dots (like Owner's vision timeline):
 
@@ -294,7 +294,7 @@ The Groups tab claims multi-location routing and per-location menus. Ship that t
 - **Will callers know it's AI?** It sounds natural, and most callers just order. If someone asks, it never pretends to be a person.
 - **What if it can't handle a call?** It tells the caller it's connecting them and transfers to your staff. The reason shows on your dashboard.
 - **Do I keep my phone number?** Yes. Your number forwards to Asterra. Nothing changes for your customers.
-- **Does it work with my POS?** Clover today. Tell us what you run and we'll give you a straight answer.
+- **Does it work with my POS?** It connects to the POS you already run. Tell us which one and we'll confirm before you commit.
 - **Does it take card payments?** No. It never asks for card numbers. Customers pay at pickup.
 - **How long until it's live?** About two weeks from yes, including in-person testing.
 
@@ -481,7 +481,7 @@ Four groups. Each answer is one to three sentences.
 
 **Orders and reservations**
 
-- **Does it work with my POS?** Clover today. Ask about yours and we'll tell you honestly.
+- **Does it work with my POS?** It connects to the POS you already run. Tell us which one and we'll confirm before you commit.
 - **Does it take card payments?** No. It never asks for card numbers. Customers pay at pickup.
 - **I use OpenTable. Can it still take bookings?** Yes. Phone bookings go into the reservation book on your dashboard, and you keep OpenTable for online.
 - **Can I limit what it does?** Yes: order limits, party-size limits, questions only, pause orders, or off.
@@ -520,7 +520,7 @@ Plain pages with no design. Have a lawyer review the privacy policy and terms be
 | Pricing | Pricing · Flat Monthly, No Contract · Asterra | One flat monthly price based on your calls, from $150. Free demo and two weeks free. |
 | Build my demo | Free Restaurant Voice AI Demo in 48 Hours | Tell us your restaurant. Within 48 hours, call a demo built on your real menu. No meeting. |
 
-**Keywords:** voice AI for restaurants · AI phone answering for restaurants · restaurant phone ordering · AI receptionist for restaurants · restaurant reservation phone answering · Clover phone orders. Add places on location pages later: Toronto, Mississauga, GTA, Kitchener, Ontario.
+**Keywords:** voice AI for restaurants · AI phone answering for restaurants · restaurant phone ordering · AI receptionist for restaurants · restaurant reservation phone answering · restaurant POS phone orders. Add places on location pages later: Toronto, Mississauga, GTA, Kitchener, Ontario.
 
 **Build notes**
 

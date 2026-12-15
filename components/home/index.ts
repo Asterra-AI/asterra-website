@@ -1,3 +1,11 @@
 export { Hero } from "./hero";
 export { BlindSpot } from "./blind-spot";
 export { HearIt } from "./hear-it";
+export { OneSystem } from "./one-system";
+export { YourWay } from "./your-way";
+export { Dashboard } from "./dashboard";
+export { Proof } from "./proof";
+export { Accuracy } from "./accuracy";
+export { FinalCta } from "./final-cta";
+export { GettingStarted } from "./getting-started";
+export { Ground } from "./ground";

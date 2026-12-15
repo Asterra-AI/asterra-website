@@ -2,24 +2,30 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { Fragment, useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { cn } from "@/lib/utils";
 
 const words = (phrase: string) => phrase.split(" ");
 
-/** Parent: no motion of its own on enter, it only staggers its words. */
+/** Parent: no motion of its own on enter, it only hands the words their turns. */
 const phraseVariants = {
-  hidden: { y: 0, opacity: 1 },
-  visible: { y: 0, opacity: 1, transition: { staggerChildren: 0.06, delayChildren: 0.02 } },
+  hidden: { opacity: 1 },
+  visible: { opacity: 1, transition: { staggerChildren: 0.12, delayChildren: 0.05 } },
 };
 
+/** A word comes into focus: from a soft blur to sharp, with the smallest rise. */
 const wordVariants = {
-  hidden: { y: "70%", opacity: 0 },
-  visible: { y: 0, opacity: 1 },
+  hidden: { opacity: 0, filter: "blur(12px)", y: "14%" },
+  visible: { opacity: 1, filter: "blur(0px)", y: "0%" },
 };
+const wordTransition = { duration: 0.6, ease: [0.22, 1, 0.36, 1] } as const;
 
-const wordTransition = { type: "spring", stiffness: 380, damping: 26, mass: 0.8 } as const;
-const exitTransition = { type: "spring", stiffness: 300, damping: 28, mass: 0.9 } as const;
+/** The phrase before it goes out of focus, all together. */
+const leave = {
+  opacity: 0,
+  filter: "blur(10px)",
+  transition: { duration: 0.32, ease: [0.4, 0, 0.6, 1] },
+} as const;
 
 type Props = {
   phrases: readonly string[];
@@ -29,11 +35,15 @@ type Props = {
 };
 
 /**
- * Cycles through phrases with a slide-up. The first phrase is server-rendered,
- * so the H1 in the page source reads as a complete sentence. Rotation is
- * visual only: aria-live is off and it stops under reduced motion.
+ * The part of the headline that changes. A phrase arrives word by word, each
+ * word coming into focus in its turn; the phrase before it goes out of focus
+ * as one. Nothing slides, and nothing moves letter by letter.
+ *
+ * The first phrase is server-rendered, so the H1 in the page source reads as
+ * a complete sentence. Rotation is visual only: aria-live is off and it
+ * stops under reduced motion.
  */
-export function RotatingPhrase({ phrases, interval = 2500, className }: Props) {
+export function RotatingPhrase({ phrases, interval = 2800, className }: Props) {
   const reduceMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
 
@@ -57,26 +67,20 @@ export function RotatingPhrase({ phrases, interval = 2500, className }: Props) {
   }, [reduceMotion, interval, phrases.length]);
 
   return (
-    <motion.span
-      layout
-      aria-live="off"
-      className={cn("relative block overflow-hidden py-[0.1em] [margin-block:-0.1em]", className)}
-    >
+    <motion.span layout aria-live="off" className={cn("relative block", className)}>
       <AnimatePresence mode="popLayout" initial={false}>
-        {/* Words enter one at a time (staggered); the whole phrase leaves together, sliding up. */}
         <motion.span
           key={index}
           variants={phraseVariants}
           initial="hidden"
           animate="visible"
-          exit={{ y: "-105%", opacity: 0, transition: exitTransition }}
+          exit={leave}
           className="block"
         >
           {words(phrases[index]).map((word, i, all) => (
             <Fragment key={i}>
               <motion.span variants={wordVariants} transition={wordTransition} className="inline-block">
                 {word}
-                {i === all.length - 1 && "."}
               </motion.span>
               {i < all.length - 1 && " "}
             </Fragment>

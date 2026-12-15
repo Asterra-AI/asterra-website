@@ -25,7 +25,7 @@ Modern, minimal, clean. Big bold headlines, quiet body text, lots of air, light 
 | Small / meta | 400 to 500 | 13 to 14px | normal | normal |
 | Eyebrow label | 500 | 11 to 12px, uppercase | `0.18em` | normal |
 
-Rules: headlines are one short sentence ending in a period. One line under a headline, never a paragraph. Use `text-wrap: balance` on headlines. No labels, tags or pills above headlines. Tabular numerals for any figure.
+Rules: headlines are one short sentence with no period at the end (headings and card titles alike; the line under them keeps its punctuation). One line under a headline, never a paragraph. Use `text-wrap: balance` on headlines. No labels, tags or pills above headlines. Tabular numerals for any figure.
 
 ## Colour
 
@@ -37,7 +37,7 @@ Rules: headlines are one short sentence ending in a period. One line under a hea
 | `paper` | `#F7F6F3` | Off-white surfaces, mobile sheets, soft cards. |
 | `white` | `#FFFFFF` | Default page background. |
 | `hairline` | `rgb(11 11 12 / 0.08)` | 1px dividers and rings. |
-| `brand` | `#FF5A2E` | The orange from the logo. Small accents only: a live dot, a highlight. Never a big surface, never a button fill. |
+| `brand` | `#FF5634` | The orange from the logo. One use at a time, on the thing you most want pressed (the hero's "Hear it answer" button, with warm off-white text and a faint glow behind it). Never a dot or a large surface. |
 
 On dark sections: white text, `white/70` for lines, `white/45` for meta, `white/10` for hairlines.
 
@@ -97,7 +97,7 @@ Use Motion (`motion/react`) for anything that moves. CSS transitions only for co
 ```css
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #ff5a2e;
+  --color-brand: #ff5634;
   --color-ink: #0b0b0c;
   --color-ink-2: #5c5a55;
   --color-ink-3: #8a8780;

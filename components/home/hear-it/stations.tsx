@@ -103,7 +103,7 @@ export function Stations({ selected, onSelect, hidden, className }: Props) {
                 onClick={() => pick(o)}
                 className={cn(
                   "group absolute left-0 top-0 flex -translate-x-1/2 -translate-y-[21px] flex-col items-center rounded-[14px] px-3 py-3 outline-none",
-                  "focus-visible:ring-2 focus-visible:ring-ink/60",
+                  "focus-visible:ring-2 focus-visible:ring-[color:var(--toy-fg-2)]",
                   !shown && "pointer-events-none",
                 )}
               >
@@ -114,7 +114,7 @@ export function Stations({ selected, onSelect, hidden, className }: Props) {
                     "transition-[scale,box-shadow] duration-300 ease-out-expo group-hover:scale-[1.35]",
                   )}
                 />
-                <span className="mt-3 whitespace-nowrap text-[13px] font-medium text-ink-2 transition-colors duration-200 group-hover:text-ink sm:text-[14px]">
+                <span className="mt-3 whitespace-nowrap text-[13px] font-medium text-[color:var(--toy-fg-2)] transition-colors duration-200 group-hover:text-[color:var(--toy-fg)] sm:text-[14px]">
                   {c.label}
                 </span>
               </button>

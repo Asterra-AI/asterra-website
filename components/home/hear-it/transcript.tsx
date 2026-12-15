@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The call as captions: the last two things said, set in type on the page.
- * The newest is in ink; the one before it steps back.
+ * The newest is at full strength; the one before it steps back.
  */
 export function Transcript({
   lines,
@@ -40,12 +40,12 @@ export function Transcript({
               transition={{ type: "spring", stiffness: 320, damping: 30 }}
               className="w-full max-w-[40ch]"
             >
-              <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2">
+              <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-[color:var(--toy-fg-2)]">
                 {line.who === "ai" ? restaurant : "You"}
               </p>
               <p
                 dir="auto"
-                className="mt-1.5 text-balance text-[19px] font-medium leading-snug text-ink sm:text-[22px]"
+                className="mt-1.5 text-balance text-[19px] font-medium leading-snug text-[color:var(--toy-fg)] sm:text-[22px]"
               >
                 {line.text}
               </p>

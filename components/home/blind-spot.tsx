@@ -10,7 +10,7 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PaperBackdrop, paperGlass } from "@/components/ui/paper";
 import { smoothArea, smoothLine } from "@/lib/sparkline";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,15 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
    Illustration data. One believable day, a different shape on every line.
    These are not claims.
 --------------------------------------------------------------------------- */
-const channels = [
+type Channel = {
+  key: string;
+  label: string;
+  value: string;
+  unit: string;
+  points: number[];
+};
+
+const channels: Channel[] = [
   {
     key: "apps",
     label: "Delivery apps",
@@ -90,8 +98,8 @@ export function BlindSpot() {
    focus line, counted in rows, so nothing feeds back from the layout it causes.
 --------------------------------------------------------------------------- */
 
-/** Where on screen a word is fully open, as a fraction of the viewport height. */
-const FOCUS_LINE = 0.32;
+/** The held block never sits closer to the top of the screen than this (the header, plus air). */
+const HEADER_CLEARANCE = 104;
 /** How many rows either side of the focus line a word is still partly open. */
 const REACH = 3;
 /** Shape of the fall-off: one row away is about a third open, two rows about a twentieth. */
@@ -106,91 +114,108 @@ const SMALL = 0.8;
 const GREY = "#9a9892";
 const INK = "#0b0b0c";
 
+/** The three days drawn as lines under the stack. Off while we try the stack without them. */
+const SHOW_LINES: boolean = false;
+
 function ChannelStack() {
   const track = useRef<HTMLDivElement | null>(null);
+  const block = useRef<HTMLDivElement | null>(null);
   const reduceMotion = useReducedMotion();
   const still = !!reduceMotion;
   const { scrollY } = useScroll();
   const steps = channels.length - 1;
 
-  // How many rows the wave has passed: 0 when the first word is at the focus line.
+  // How many words the focus has passed: 0 when the block reaches the middle of the screen.
   const passed = useMotionValue(-99);
-  const pitch = useMotionValue(70);
+  // Where the block holds: centred in the viewport, clear of the header.
+  const holdAt = useMotionValue(160);
+
+  // The block's height at rest. Read when its width changes, never mid-hold: rows opening
+  // and closing change its height a little, and the holding place should not chase that.
+  const restHeight = useRef(0);
+  const lastWidth = useRef(0);
 
   const measure = useCallback(() => {
     const el = track.current;
     const first = el?.querySelector<HTMLElement>("[data-word]");
     if (!el || !first) return;
+    // Centred in the viewport as it is right now (phones change height as their bars hide).
+    const top = Math.max(HEADER_CLEARANCE, (window.innerHeight - restHeight.current) / 2);
+    if (Math.abs(top - holdAt.get()) > 0.5) holdAt.set(top);
     const row = first.offsetHeight || 1;
-    pitch.set(row);
-    // Distance from the focus line to where the list starts. Positive while it is still below.
-    const t = el.getBoundingClientRect().top - window.innerHeight * FOCUS_LINE;
+    // Distance left before the block reaches its holding place. Positive while it is still below.
+    const t = el.getBoundingClientRect().top - top;
     const hold = steps * SCROLL_PER_WORD + DWELL;
     if (t >= 0)
-      passed.set(-t / row); // approaching: one row per row of scroll
+      passed.set(-t / row); // approaching
     else if (t > -hold)
       passed.set(Math.min(steps, -t / SCROLL_PER_WORD)); // held: each word gets its stretch, the last one dwells
     else passed.set(steps + (-t - hold) / row); // released: carries on at scroll speed
-  }, [passed, pitch, steps]);
+  }, [passed, holdAt, steps]);
 
   useMotionValueEvent(scrollY, "change", measure);
   useEffect(() => {
-    measure();
+    const el = track.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (width !== lastWidth.current) {
+        lastWidth.current = width;
+        restHeight.current = block.current?.offsetHeight ?? 0;
+      }
+      measure();
+    });
+    ro.observe(el);
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, [measure]);
 
-  // While held, the list slides up one row per word so the word in focus stays on the focus line.
-  const lift = useTransform([passed, pitch], ([r, row]: number[]) => -Math.min(steps, Math.max(0, r)) * row);
-  // The lift leaves that much empty space under the list once it releases; tuck the next content up.
-  const tuck = useTransform(pitch, (row) => -steps * row);
+  const list = (
+    <>
+      <ul className="mt-8 flex w-full flex-col items-center lg:mt-10">
+        {channels.map((c, i) => (
+          <ChannelWord key={c.key} channel={c} index={i} passed={passed} still={still} />
+        ))}
+      </ul>
+      {SHOW_LINES && <ChannelLines passed={passed} still={still} />}
+    </>
+  );
 
   if (still) {
     return (
       <>
-        <StackHeading passed={passed} still />
-        <ul className="mt-12 flex w-full flex-col items-center lg:mt-16">
-          {channels.map((c, i) => (
-            <ChannelWord key={c.key} channel={c} index={i} passed={passed} still />
-          ))}
-        </ul>
+        <StackHeading still />
+        {list}
       </>
     );
   }
 
   return (
-    <>
-      <StackHeading passed={passed} still={false} />
-      <motion.div ref={track} style={{ marginBottom: tuck }} className="mt-12 w-full lg:mt-16">
-        <div className="sticky" style={{ top: `${FOCUS_LINE * 100}dvh` }}>
-          <motion.ul style={{ y: lift }} className="flex w-full flex-col items-center">
-            {channels.map((c, i) => (
-              <ChannelWord key={c.key} channel={c} index={i} passed={passed} still={false} />
-            ))}
-          </motion.ul>
-        </div>
-        {/* Room for the list to stay held. It must be content, not padding: a sticky
-          element can only travel within its parent's content area. */}
-        <div aria-hidden style={{ height: steps * SCROLL_PER_WORD + DWELL }} />
+    <div ref={track} className="w-full">
+      {/* The caption and the words hold together in the middle of the screen while the focus moves down them. */}
+      <motion.div ref={block} style={{ top: holdAt }} className="sticky">
+        <StackHeading still={false} />
+        {list}
       </motion.div>
-    </>
+      {/* Room for the block to stay held. It must be content, not padding: a sticky
+          element can only travel within its parent's content area. */}
+      <div aria-hidden style={{ height: steps * SCROLL_PER_WORD + DWELL }} />
+    </div>
   );
 }
 
 /**
  * The caption over the stack. Smaller and lighter than the words so it reads
- * as their label. Its words rise in one at a time, and it fades and drifts up
- * as the first word takes the focus.
+ * as their label, and it stays with them while they hold. Its words rise in
+ * one at a time.
  */
-function StackHeading({ passed, still }: { passed: MotionValue<number>; still: boolean }) {
-  const opacity = useTransform(passed, [-0.4, 0.5], [1, 0]);
-  const y = useTransform(passed, [-0.4, 0.5], [0, -20]);
-  const words = "You already know these numbers.".split(" ");
+function StackHeading({ still }: { still: boolean }) {
+  const words = "You already know these numbers".split(" ");
   return (
-    <motion.h2
-      style={still ? undefined : { opacity, y }}
-      className="text-center font-semibold tracking-[-0.02em] text-ink-2 [font-size:clamp(1.25rem,2.1vw,1.75rem)]"
-    >
+    <h2 className="text-center font-semibold tracking-[-0.02em] text-ink-2 [font-size:clamp(1.25rem,2.1vw,1.75rem)]">
       {words.map((w, i) => (
         <motion.span
           key={i}
@@ -204,11 +229,20 @@ function StackHeading({ passed, still }: { passed: MotionValue<number>; still: b
           {i < words.length - 1 && "\u00a0"}
         </motion.span>
       ))}
-    </motion.h2>
+    </h2>
   );
 }
 
-type Channel = (typeof channels)[number];
+/**
+ * How far word `index` is in focus, 0 to 1, once the focus has passed `r`
+ * words. 1 on the word itself, easing to 0 a few rows either side. The first
+ * word stays in focus until the focus reaches it, so the stack never starts empty.
+ */
+function focusOf(index: number, r: number) {
+  const x = index - r;
+  if (index === 0 && x >= 0) return 1;
+  return Math.pow(clamp01(1 - Math.abs(x) / REACH), FALLOFF);
+}
 
 function ChannelWord({
   channel,
@@ -223,12 +257,7 @@ function ChannelWord({
 }) {
   // 1 at the focus line, easing to 0 a few rows either side. The first word
   // stays open until the wave reaches it, so the list never starts empty.
-  const raw = useTransform(passed, (r) => {
-    if (still) return 1;
-    const x = index - r; // rows below (+) or above (−) the focus line
-    if (index === 0 && x >= 0) return 1;
-    return Math.pow(clamp01(1 - Math.abs(x) / REACH), FALLOFF);
-  });
+  const raw = useTransform(passed, (r) => (still ? 1 : focusOf(index, r)));
   // A light spring takes the edge off wheel steps; it stays tied to the scroll.
   const open = useSpring(raw, { stiffness: 320, damping: 38, mass: 0.5 });
 
@@ -251,16 +280,183 @@ function ChannelWord({
         <div className="min-h-0">
           <motion.p
             style={{ opacity: rowOpacity, y: rowY }}
-            className="flex items-center gap-4 pb-7 pt-3 text-[17px] text-ink-2 sm:text-lg"
+            className="pb-7 pt-3 text-[17px] text-ink-2 sm:text-[19px]"
           >
             <span>
-              <span className="font-semibold tabular-nums text-ink">{channel.value}</span> {channel.unit}
+              <span className="mr-1 font-semibold tabular-nums tracking-[-0.02em] text-ink [font-size:1.45em]">
+                {channel.value}
+              </span>{" "}
+              {channel.unit}
             </span>
-            <Line points={channel.points} width={100} height={40} className="h-6 w-16 stroke-ink/40" />
           </motion.p>
         </div>
       </motion.div>
     </li>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   The lines. Each channel's day so far, drawn edge to edge under the stack:
+   the same ink stroke as the phone line further down the page, with the
+   same bead at its end. A line draws in as its word takes the focus and
+   steps back to grey once the focus moves on, so by the last word all
+   three days are on the page together. The fourth is the one that is missing.
+--------------------------------------------------------------------------- */
+
+/** How far across the screen "now" is. The rest of the day has not happened yet. */
+const NOW = 0.8;
+/** How much of the band each channel's line climbs, in the order the channels are listed. */
+const RISE = [0.7, 0.46, 1];
+
+function ChannelLines({ passed, still }: { passed: MotionValue<number>; still: boolean }) {
+  const frame = useRef<HTMLDivElement | null>(null);
+  // The band runs the full width of the page. Measured, not set in viewport units:
+  // 100vw includes the scrollbar, which would let the page scroll sideways.
+  const [band, setBand] = useState({ left: 0, w: 1200, h: 150 });
+
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const fit = () => {
+      const rect = el.getBoundingClientRect();
+      const next = {
+        left: -Math.round(rect.left),
+        w: document.documentElement.clientWidth,
+        h: Math.round(rect.height),
+      };
+      setBand((prev) => (prev.left === next.left && prev.w === next.w && prev.h === next.h ? prev : next));
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  }, []);
+
+  // "Now" appears with the first line.
+  const nowOpacity = useTransform(passed, (r) => (still ? 1 : clamp01((r + 1.2) / 1.2)));
+
+  return (
+    <div ref={frame} aria-hidden className="relative mt-2 h-[104px] w-full sm:h-[150px]">
+      <div
+        style={{ left: band.left, width: band.w }}
+        className="absolute inset-y-0 [mask-image:linear-gradient(to_right,transparent,black_14%,black_92%,transparent)]"
+      >
+        {/* Why the lines stop where they do: the day is not over. */}
+        <motion.div
+          style={{ left: `${NOW * 100}%`, opacity: nowOpacity }}
+          className="absolute inset-y-0 w-px bg-[linear-gradient(to_bottom,rgb(11_11_12/0.16),rgb(11_11_12/0.04))]"
+        >
+          {/* Inside the band: the mask that fades its ends would hide anything hung outside it. */}
+          <span className="absolute bottom-0 left-2.5 text-[12.5px] font-medium leading-none text-ink-2">
+            Now
+          </span>
+        </motion.div>
+        <svg
+          width={band.w}
+          height={band.h}
+          viewBox={`0 0 ${band.w} ${band.h}`}
+          className="absolute inset-0 overflow-visible"
+        >
+          {channels.map((c, i) => (
+            <ChannelLine
+              key={c.key}
+              channel={c}
+              index={i}
+              passed={passed}
+              still={still}
+              width={band.w}
+              height={band.h}
+            />
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function ChannelLine({
+  channel,
+  index,
+  passed,
+  still,
+  width,
+  height,
+}: {
+  channel: Channel;
+  index: number;
+  passed: MotionValue<number>;
+  still: boolean;
+  width: number;
+  height: number;
+}) {
+  const path = useRef<SVGPathElement | null>(null);
+  // Each day climbs to its own height, so the three end apart, one bead above the other at "now".
+  const rise = RISE[index % RISE.length];
+  const d = useMemo(
+    () => smoothLine(channel.points, width * NOW, height * rise, 14),
+    [channel.points, width, height, rise],
+  );
+
+  // The line draws as the focus arrives on its word: the first while the stack comes up the screen.
+  const drawn = useSpring(
+    useTransform(passed, (r) => {
+      if (still) return 1;
+      return index === 0 ? clamp01((r + 4.5) / 3.5) : clamp01((r - (index - 1)) / 0.85);
+    }),
+    { stiffness: 120, damping: 26, mass: 0.6 },
+  );
+  const focus = useSpring(
+    useTransform(passed, (r) => (still ? 1 : focusOf(index, r))),
+    { stiffness: 320, damping: 38, mass: 0.5 },
+  );
+  const stroke = useTransform(focus, [0, 1], [GREY, INK]);
+  const opacity = useTransform(focus, [0, 1], [0.5, 1]);
+  const weight = useTransform(focus, [0, 1], [1.5, 2]);
+
+  // The bead rides the end of the line.
+  const cx = useMotionValue(0);
+  const cy = useMotionValue(height / 2);
+  const beadOpacity = useTransform(drawn, [0, 0.04], [0, 1]);
+  const beadScale = useTransform(focus, [0, 1], [0.7, 1]);
+  const ride = useCallback(
+    (v: number) => {
+      const el = path.current;
+      if (!el) return;
+      const at = el.getPointAtLength(el.getTotalLength() * clamp01(v));
+      cx.set(at.x);
+      cy.set(at.y);
+    },
+    [cx, cy],
+  );
+  useMotionValueEvent(drawn, "change", ride);
+  useEffect(() => ride(drawn.get()), [ride, drawn, d]);
+
+  return (
+    <motion.g style={{ opacity }} transform={`translate(0 ${height * (1 - rise)})`}>
+      <motion.path
+        ref={path}
+        d={d}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ pathLength: drawn, stroke, strokeWidth: weight }}
+      />
+      <motion.circle
+        r={7}
+        fill="#fff"
+        stroke="rgb(11 11 12 / 0.14)"
+        strokeWidth={1}
+        style={{
+          cx,
+          cy,
+          opacity: beadOpacity,
+          scale: beadScale,
+          transformBox: "fill-box",
+          transformOrigin: "center",
+          filter: "drop-shadow(0 4px 5px rgb(11 11 12 / 0.32))",
+        }}
+      />
+    </motion.g>
   );
 }
 
@@ -333,7 +529,7 @@ function LeadLine() {
       style={{ opacity: focus, y }}
       className="type-display mt-16 text-center text-ink [font-size:clamp(1.5rem,2.6vw,2.25rem)] lg:mt-20"
     >
-      Meet the missing piece.
+      Meet the missing piece
     </motion.p>
   );
 }
@@ -426,8 +622,6 @@ function PhoneBlock() {
           ))}
         </ul>
       </div>
-
-      <p className="relative mt-5 px-2 text-[12.5px] text-ink-3">Sample data</p>
     </motion.div>
   );
 }
@@ -469,33 +663,4 @@ function Count({ focus, to, range }: { focus: MotionValue<number>; to: number; r
   const value = useTransform(focus, range, [0, to]);
   const text = useTransform(value, (v) => String(Math.round(v)));
   return <motion.span>{text}</motion.span>;
-}
-
-function Line({
-  points,
-  width,
-  height,
-  className,
-}: {
-  points: number[];
-  width: number;
-  height: number;
-  className?: string;
-}) {
-  return (
-    <svg
-      aria-hidden
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="xMidYMid meet"
-      className={cn("overflow-visible", className)}
-    >
-      <path
-        d={smoothLine(points, width, height)}
-        fill="none"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }

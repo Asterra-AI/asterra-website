@@ -29,7 +29,7 @@ type Props = {
  */
 export function Lens({ status, elapsed, level, scope }: Props) {
   const swell = useSpring(useTransform(level, [0, 1], [1, 1.09]), { stiffness: 260, damping: 20 });
-  const dark = status === "idle" || status === "connecting";
+  const atRest = status === "idle" || status === "connecting";
 
   return (
     <div className="pointer-events-none absolute left-1/2 top-1/2 size-40 -translate-x-1/2 -translate-y-1/2 sm:size-[184px]">
@@ -45,7 +45,7 @@ export function Lens({ status, elapsed, level, scope }: Props) {
               // Its own transition: the looping one above would never let the ring leave.
               exit={{ opacity: 0, transition: { duration: 0.3 } }}
               transition={{ duration: 1.5, delay: i * 0.5, repeat: Infinity, ease: "easeOut" }}
-              className="absolute inset-0 rounded-full border border-ink/30"
+              className="absolute inset-0 rounded-full border border-[color:var(--toy-rule)]"
             />
           ))}
       </AnimatePresence>
@@ -54,8 +54,7 @@ export function Lens({ status, elapsed, level, scope }: Props) {
         aria-hidden
         style={{ scale: swell }}
         className={cn(
-          "absolute inset-0 rounded-full bg-white/20 ring-1 ring-white/75 backdrop-blur-[3px]",
-          "shadow-[0_30px_60px_-28px_rgb(11_11_12/0.5),inset_0_1px_0_rgb(255_255_255/0.95),inset_0_-14px_28px_-18px_rgb(11_11_12/0.12)]",
+          "absolute inset-0 rounded-full bg-[var(--toy-glass)] ring-1 ring-[color:var(--toy-glass-ring)] backdrop-blur-[3px] [box-shadow:var(--toy-glass-shadow)]",
         )}
       />
 
@@ -72,10 +71,10 @@ export function Lens({ status, elapsed, level, scope }: Props) {
           className={cn(
             "flex size-full flex-col items-center justify-center rounded-full outline-none",
             "transition-[background-color,color,box-shadow] duration-300 disabled:cursor-default",
-            "focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-white/60",
-            dark
-              ? "bg-ink text-white shadow-[0_14px_30px_-14px_rgb(11_11_12/0.7)]"
-              : "bg-white text-ink shadow-[0_14px_30px_-16px_rgb(11_11_12/0.45),0_0_0_1px_rgb(11_11_12/0.06)]",
+            "focus-visible:ring-2 focus-visible:ring-[color:var(--toy-fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+            atRest
+              ? "bg-[var(--toy-call-bg)] text-[color:var(--toy-call-fg)] [box-shadow:var(--toy-call-shadow)]"
+              : "bg-[var(--toy-live-bg)] text-[color:var(--toy-live-fg)] [box-shadow:var(--toy-live-shadow)]",
           )}
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -104,7 +103,7 @@ export function Lens({ status, elapsed, level, scope }: Props) {
                   <span className="text-[22px] font-semibold tabular-nums tracking-[-0.02em]">
                     {formatTime(elapsed)}
                   </span>
-                  <span className="flex items-center gap-1.5 text-[13.5px] text-ink-2">
+                  <span className="flex items-center gap-1.5 text-[13.5px] opacity-65">
                     <PhoneOff aria-hidden className="size-3.5" strokeWidth={2} />
                     End call
                   </span>

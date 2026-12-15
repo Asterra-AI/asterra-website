@@ -5,16 +5,18 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { VoiceLine } from "@/components/ui/voice-line";
 import { heroName } from "@/lib/hero-name";
 import { scrollToElement } from "@/lib/scroll";
 import { concepts, type Concept } from "@/lib/toy";
+import { cn } from "@/lib/utils";
 import { Lens } from "./lens";
 import { NameField } from "./name-field";
 import { Stations } from "./stations";
+import { onInk } from "./tone";
 import { toyHeading } from "./toy-gate";
 import { Transcript } from "./transcript";
 import { useMockCall } from "./use-mock-call";
-import { VoiceLine } from "./voice-line";
 
 const TYPE_MS = 400;
 /** Room the names, the line and the conversation need, top to bottom. */
@@ -22,9 +24,9 @@ const CALL_HEIGHT = 660;
 
 /**
  * No container, and one loud line: the headline. Everything else is a single
- * object on the paper. The phone line runs edge to edge; the restaurants are
+ * object on the stage. The phone line runs edge to edge; the restaurants are
  * beads on it; the call button sits in a glass lens at its centre; the
- * conversation is set in type underneath.
+ * conversation is set in type underneath. Colours come from `tone.ts`.
  */
 export function Toy() {
   const [concept, setConcept] = useState<Concept>(concepts[0]);
@@ -91,7 +93,7 @@ export function Toy() {
   return (
     <form onSubmit={onSubmit} className="flex flex-col items-center">
       <div className="container-site">
-        <SectionHeading size="lg" {...toyHeading} />
+        <SectionHeading size="lg" tone={onInk ? "light" : "dark"} {...toyHeading} />
       </div>
 
       <Reveal amount={0.2} className="mt-12 flex w-full flex-col items-center lg:mt-14">
@@ -100,6 +102,11 @@ export function Toy() {
 
           {/* The line, the restaurants on it, and the button at its centre. */}
           <div className="relative mt-1 h-[200px] w-full sm:h-[224px]">
+            {/* A pool of light behind the lens, so the glass has something to hold. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[min(900px,140vw)] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,var(--toy-glow),transparent)]"
+            />
             <VoiceLine
               state={live ? "live" : call.status === "connecting" ? "ringing" : "idle"}
               level={level}
@@ -114,23 +121,32 @@ export function Toy() {
           <AnimatePresence mode="wait" initial={false}>
             {call.status === "ended" ? (
               <motion.div key="after" {...swap} className="flex flex-col items-center">
-                <p className="type-display text-ink [font-size:clamp(1.75rem,3.8vw,3rem)]">Now hear yours.</p>
-                <p className="mt-3 text-[17px] text-ink-2">Built on your real menu, ready in 48 hours.</p>
-                <Button href="/demo" size="lg" className="mt-7">
+                <p className="type-display text-[color:var(--toy-fg)] [font-size:clamp(1.75rem,3.8vw,3rem)]">
+                  Now hear yours
+                </p>
+                <p className="mt-3 text-[17px] text-[color:var(--toy-fg-2)]">
+                  Built on your real menu, ready in 48 hours.
+                </p>
+                <Button
+                  href="/demo"
+                  size="lg"
+                  variant={onInk ? "white" : "primary"}
+                  className={cn("mt-7", onInk && "bg-white hover:bg-white/90")}
+                >
                   Build my demo
                 </Button>
               </motion.div>
             ) : live ? (
               <motion.div key="talk" {...swap} className="flex w-full flex-col items-center">
                 <Transcript lines={call.lines} restaurant={restaurant} />
-                <p className="mt-9 text-[15px] text-ink-2">Try asking</p>
+                <p className="mt-9 text-[15px] text-[color:var(--toy-fg-2)]">Try asking</p>
                 <div className="mt-2 flex max-w-[760px] flex-wrap justify-center gap-x-7 gap-y-2">
                   {concept.prompts.map((p) => (
                     <button
                       key={p}
                       type="button"
                       onClick={() => call.say(p)}
-                      className="text-[15px] text-ink underline decoration-ink/20 decoration-1 underline-offset-[5px] transition-[text-decoration-color] duration-150 hover:decoration-ink"
+                      className="text-[15px] text-[color:var(--toy-fg)] underline decoration-[color:var(--toy-rule)] decoration-1 underline-offset-[5px] transition-[text-decoration-color] duration-150 hover:decoration-[color:var(--toy-fg)]"
                     >
                       “<bdi>{p}</bdi>”
                     </button>
@@ -140,7 +156,7 @@ export function Toy() {
             ) : null}
           </AnimatePresence>
 
-          <p className="mt-8 max-w-[560px] text-[13px] leading-relaxed text-ink-2">
+          <p className="mt-8 max-w-[560px] text-[13px] leading-relaxed text-[color:var(--toy-fg-2)]">
             Sample restaurants · Calls end after 90 seconds · Your mic is used only during the call. No mic?
             Call us and we&apos;ll demo it live.
           </p>

@@ -1,22 +1,37 @@
 import { animate } from "motion/react";
 
+type Ease = (t: number) => number;
+/** Quick away, slow to land: for a scroll that answers a press from somewhere else on the page. */
+const easeOut: Ease = (t) => 1 - Math.pow(1 - t, 3);
+/** Slow away, slow to land: for a short glide between two places in the same section. */
+export const easeInOut: Ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** The eased scroll now under way, so a new one can take over from it. */
+let under: ReturnType<typeof animate> | undefined;
+
 /**
- * Eased scroll that lands an element at `offset` px from the top of the viewport.
- * The target is re-read from the live layout every frame, so content that
- * resizes during the scroll (scroll-driven sections) can't make it land short.
+ * Eased scroll to a place down the page. The place is asked for again every
+ * frame, so content that resizes during the scroll (scroll-driven sections)
+ * can't make it land short.
  */
-export function scrollToElement(el: HTMLElement, { offset = 0, duration = 0.8, instant = false } = {}) {
-  const target = () => el.getBoundingClientRect().top + window.scrollY - offset;
+export function scrollToY(
+  target: () => number,
+  {
+    duration = 0.8,
+    instant = false,
+    ease = easeOut,
+  }: { duration?: number; instant?: boolean; ease?: Ease } = {},
+) {
   // The site sets `scroll-behavior: smooth`, which would turn each step into its
   // own queued smooth scroll. Steps must apply immediately.
   const jump = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
+  under?.stop();
   if (instant) {
     jump(target());
     return;
   }
-  const ease = (t: number) => 1 - Math.pow(1 - t, 3);
   let prev = 0;
-  animate(0, 1, {
+  under = animate(0, 1, {
     duration,
     ease: "linear",
     onUpdate: (t) => {
@@ -27,4 +42,9 @@ export function scrollToElement(el: HTMLElement, { offset = 0, duration = 0.8, i
     },
     onComplete: () => jump(target()),
   });
+}
+
+/** Eased scroll that lands an element at `offset` px from the top of the viewport. */
+export function scrollToElement(el: HTMLElement, { offset = 0, duration = 0.8, instant = false } = {}) {
+  scrollToY(() => el.getBoundingClientRect().top + window.scrollY - offset, { duration, instant });
 }

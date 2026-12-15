@@ -24,9 +24,11 @@ function ring(t: number) {
 }
 
 /**
- * The phone line: one ink stroke from edge to edge. At rest it barely moves.
- * Ringing sends pulses out from the centre; on a call it carries speech
- * outward the same way. `level` reports how loud the centre is, 0 to 1.
+ * The phone line: one stroke from edge to edge, in the colour its surroundings
+ * set as `--voice-line` (comma-separated RGB; ink by default). At rest it
+ * barely moves. Ringing sends pulses out from the centre, and on a call it
+ * carries speech outward the same way.
+ * `level` reports how loud the centre is, 0 to 1.
  */
 export function VoiceLine({
   state,
@@ -38,7 +40,7 @@ export function VoiceLine({
   className?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const size = useRef({ w: 0, h: 0, dpr: 1, dirty: true });
+  const size = useRef({ w: 0, h: 0, dpr: 1, dirty: true, rgb: "11, 11, 12" });
   const mix = useRef({ live: 0, ring: 0 });
   const inView = useInView(canvas);
   const reduceMotion = useReducedMotion();
@@ -52,7 +54,8 @@ export function VoiceLine({
       const h = el.clientHeight;
       el.width = Math.round(w * dpr);
       el.height = Math.round(h * dpr);
-      size.current = { w, h, dpr, dirty: true };
+      const rgb = getComputedStyle(el).getPropertyValue("--voice-line").trim() || "11, 11, 12";
+      size.current = { w, h, dpr, dirty: true, rgb };
     };
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -62,7 +65,7 @@ export function VoiceLine({
 
   useAnimationFrame((time, delta) => {
     const el = canvas.current;
-    const { w, h, dpr, dirty } = size.current;
+    const { w, h, dpr, dirty, rgb } = size.current;
     if (!el || !w || !inView) return;
     // With reduced motion the line is drawn once, at rest.
     if (reduceMotion && !dirty) return;
@@ -103,7 +106,7 @@ export function VoiceLine({
     ctx.lineWidth = 2;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.strokeStyle = `rgba(11, 11, 12, ${(0.36 + 0.6 * busy).toFixed(3)})`;
+    ctx.strokeStyle = `rgba(${rgb}, ${(0.36 + 0.6 * busy).toFixed(3)})`;
     ctx.stroke();
 
     size.current.dirty = false;

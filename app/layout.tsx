@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { MotionProvider } from "@/components/providers/motion-provider";
+import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
 import { organizationJsonLd } from "@/lib/structured-data";
 import { site } from "@/lib/site";
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
     "restaurant phone ordering",
     "AI receptionist for restaurants",
     "restaurant reservation phone answering",
-    "Clover phone orders",
+    "restaurant POS phone orders",
   ],
   alternates: { canonical: "/" },
   openGraph: {
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main id="main" className="flex-1">
             {children}
           </main>
+          <Footer />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}

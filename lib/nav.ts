@@ -106,7 +106,7 @@ export const productMenu: MenuDef = {
       {
         label: "Works with",
         items: [
-          { label: "Clover POS", href: "/product#works-with", icon: Monitor },
+          { label: "Your POS", href: "/product#works-with", icon: Monitor },
           { label: "Your existing number", href: "/product#works-with", icon: Phone },
         ],
       },
@@ -114,13 +114,13 @@ export const productMenu: MenuDef = {
   ],
   cards: [
     {
-      title: "Hear it answer.",
+      title: "Hear it answer",
       line: "Call a sample restaurant in your browser.",
       href: "/#toy",
       tone: "sky",
     },
     {
-      title: "Live in about two weeks.",
+      title: "Live in about two weeks",
       line: "From your demo to your real line.",
       href: "/how-it-works",
       tone: "ink",
@@ -150,7 +150,7 @@ export const companyMenu: MenuDef = {
   ],
   cards: [
     {
-      title: "Set up in person.",
+      title: "Set up in person",
       line: "We build and test every restaurant ourselves.",
       href: "/about",
       tone: "paper",
@@ -193,7 +193,7 @@ export const resourcesMenu: MenuDef = {
   ],
   cards: [
     {
-      title: "Build my demo.",
+      title: "Build my demo",
       line: "Free, on your menu, in 48 hours.",
       href: "/demo",
       tone: "ink",
@@ -217,3 +217,52 @@ export const navOrder: Array<MenuId | PlainLink> = [
 ];
 
 export const primaryCta: PlainLink = { label: "Build my demo", href: "/demo" };
+
+export type FooterLink = PlainLink & { external?: boolean };
+
+/** The footer's four columns, in the order they are read. */
+export const footerColumns: Array<{ label: string; links: FooterLink[] }> = [
+  {
+    label: "Product",
+    links: [
+      { label: "Phone orders", href: "/product#orders" },
+      { label: "Reservations", href: "/product#reservations" },
+      { label: "Questions", href: "/product#questions" },
+      { label: "Staff handoff", href: "/product#handoff" },
+      { label: "20+ languages", href: "/product#languages" },
+      { label: "Dashboard", href: "/product#dashboard" },
+    ],
+  },
+  {
+    label: "Made for",
+    links: [
+      { label: "Pizza & wings", href: "/for/pizza" },
+      { label: "Quick service", href: "/for/quick-service" },
+      { label: "Casual dining", href: "/for/casual-dining" },
+      { label: "Fine dining", href: "/for/fine-dining" },
+      { label: "Cafés & bakeries", href: "/for/cafes" },
+      { label: "Groups & franchises", href: "/for/groups" },
+    ],
+  },
+  {
+    label: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "How it works", href: "/how-it-works" },
+      { label: "Pricing", href: "/pricing" },
+      primaryCta,
+    ],
+  },
+  {
+    label: "Resources",
+    links: [
+      { label: "FAQ", href: "/faq" },
+      { label: "Security", href: "/security" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+      { label: "Sub-processors", href: "/subprocessors" },
+      { label: "Client login", href: site.dashboardUrl, external: true },
+    ],
+  },
+];

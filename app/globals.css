@@ -6,7 +6,7 @@
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-brand: #ff5a2e;
+  --color-brand: #ff5634;
   --color-ink: #0b0b0c;
   --color-ink-2: #5c5a55;
   --color-ink-3: #8a8780;
@@ -97,9 +97,11 @@
 
 /* Frosted glass on a light surface (header once scrolled). */
 @utility glass-light {
-  background: rgb(255 255 255 / 0.72);
-  /* Via a custom property: the CSS compiler drops the unprefixed declaration when it can parse the literal value. */
-  --glass-filter: saturate(1.6) blur(20px);
+  /* Enough white that a dark section behind it reads as a shade of frost, not as a dark bar. */
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.8));
+  /* Via a custom property: the CSS compiler drops the unprefixed declaration when it can parse the literal value.
+     A wide blur and only a little saturation, so colour behind it comes through as a soft cast. */
+  --glass-filter: blur(28px) saturate(1.2) brightness(1.06);
   backdrop-filter: var(--glass-filter);
 }
 

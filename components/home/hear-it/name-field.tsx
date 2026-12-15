@@ -29,8 +29,10 @@ export function NameField({ concept, name, onName, locked, className }: Props) {
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       className={cn("flex flex-col items-center", className)}
     >
-      <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2">{concept.label}</p>
-      <div className="group relative mt-1 inline-grid max-w-[min(84vw,640px)] font-semibold tracking-[-0.02em] text-ink [font-size:clamp(1.375rem,2.3vw,1.875rem)]">
+      <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-[color:var(--toy-fg-2)]">
+        {concept.label}
+      </p>
+      <div className="group relative mt-1 inline-grid max-w-[min(84vw,640px)] font-semibold tracking-[-0.02em] text-[color:var(--toy-fg)] [font-size:clamp(1.375rem,2.3vw,1.875rem)]">
         {/* Sizes the field to its text. */}
         <span
           aria-hidden
@@ -58,7 +60,7 @@ export function NameField({ concept, name, onName, locked, className }: Props) {
             "transition-[border-color] duration-200 placeholder:text-current placeholder:opacity-100",
             locked
               ? "cursor-default"
-              : "hover:border-ink/15 focus:border-ink/70 focus:placeholder:opacity-25",
+              : "hover:border-[color:var(--toy-rule)] focus:border-[color:var(--toy-fg)] focus:placeholder:opacity-25",
           )}
         />
         {/* A quiet cue that the name can be typed over. */}
@@ -66,7 +68,7 @@ export function NameField({ concept, name, onName, locked, className }: Props) {
           aria-hidden
           strokeWidth={2}
           className={cn(
-            "pointer-events-none absolute left-full top-1/2 ml-0.5 size-[15px] -translate-y-1/2 text-ink-3 transition-opacity duration-200",
+            "pointer-events-none absolute left-full top-1/2 ml-0.5 size-[15px] -translate-y-1/2 text-[color:var(--toy-fg-2)] transition-opacity duration-200",
             locked || name ? "opacity-0" : "opacity-70 group-hover:opacity-100 group-focus-within:opacity-0",
           )}
         />

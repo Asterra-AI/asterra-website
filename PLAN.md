@@ -15,7 +15,7 @@ decisions that aren't in the copy doc.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `brand` | `#FF5A2E` | Logo orange. Only for the live dot and small accents. Never for big surfaces. |
+| `brand` | `#FF5634` | Logo orange. One use at a time, on the main action (the hero's "Hear it answer" button, warm off-white text, faint glow behind). No dots, never a big surface. |
 | `ink` | `#0B0B0C` | Headlines and body on light sections. Dark section backgrounds. |
 | `ink-2` | `#5C5A55` | Secondary text. |
 | `ink-3` | `#8A8780` | Muted text, menu descriptions, group labels. |
@@ -45,9 +45,12 @@ public/brand/         logos · public/ images per section as they arrive
 - Hero: painted sky, rotating phrase, glass search bar, submit scrolls to `#toy`.
 
 **Phase 1 · Home page, section by section**
-1. Hero ✅ · 2. Blind spot ✅ · 3. Hear it for yourself (the toy, mocked call) ✅ · 4. One system for every call (bento)
-5. Made for the way you run (tabs) · 6. Dashboard (dark) · 7. Proof · 8. Accuracy (dark)
-9. Getting started · 10. Pricing · 11. FAQ · 12. Final call to action (dark) · Footer
+1. Hero ✅ · 2. Blind spot ✅ · 3. Hear it for yourself (the toy, mocked call) ✅ · 4. One system for every call (bento) ✅
+5. Made for the way you run (tabs) ✅ · 6. Dashboard (dark) ✅ · 7. Proof ✅ (figures only; quote, name and photo wait on permission) · 8. Accuracy ✅ (light, not dark: held scroll, four titles with a picture each)
+9. Getting started ✅ · 10. FAQ · 11. Final call to action ✅ (dark, on a clean edge; headline and one button to `/demo`, where the form will live) · Footer ✅ (four link columns across the full width, no logo or tagline; the wordmark at its foot, very large, in a light from the right)
+
+Pricing has no section on the home page (decided 2026-12-14): it gets its own page, `/pricing`. The home page carries one line
+under the final call to action, "Plans from $150/month. See pricing", and the copy doc's Home 10 moves to that page.
 
 **Phase 2 · Pages**
 - `/product`, `/how-it-works`, `/pricing`, `/demo` (+ thank-you), `/about`, `/contact`, `/faq`
