@@ -12,10 +12,13 @@
  * shape that darkens from its upper right to its lower left, where it all but
  * leaves the page.
  *
- * The mist is a bank lying along the lamp's level, as much above the letters
- * as below: a soft body with loose, blurred streams in it that run away from
- * the lamp. By the lamp it is one even glow. Some of it is behind the letters
- * and a thin part of it is in front.
+ * The light is what is seen, and the smoke is what shows it. The light leaves
+ * the lamp in broad soft shafts and spreads as a cone: about the height of the
+ * letters at the "e" and several times that by the lamp, more of it upward.
+ * The smoke in it is thin: slow folds, smaller wisps on them and dark pockets
+ * between, all soft, and all changing shape as they drift away from the lamp.
+ * Nothing trims any of it. Some of it is behind the letters and
+ * a thin part of it is in front.
  *
  * The light is not on to begin with. It comes up the first time the footer is
  * seen. With reduced motion it is simply on, and the mist does not move.
@@ -136,7 +139,11 @@ float haze(vec2 p) {
 }
 // How much of the word there is at a point of its box. Clear outside it.
 float shape(vec2 on, float soft) {
-  return texture2D(u_word, (on + u_margin) / (1.0 + 2.0 * u_margin), soft).a;
+  // Nothing above the picture's own top. The card cannot be asked there: next to the part of
+  // the page that is left undrawn, it does not know how soft a picture it is giving.
+  // It is asked all the same, and the answer thrown away: an answer asked for only here and
+  // there is no better.
+  return texture2D(u_word, (on + u_margin) / (1.0 + 2.0 * u_margin), soft).a * (on.y < -0.3 ? 0.0 : 1.0);
 }
 
 void main() {
@@ -166,38 +173,69 @@ void main() {
   // What a surface gets falls with the square of the distance. What the mist shows falls
   // with the distance only, since it is seen through its whole depth.
   float direct = 1.85 * kept / (r * r) * through;
-  float air = 0.34 * kept / r * through;
+  // The lamp is seen through the smoke, so in the mist it is a wider and softer patch still:
+  // the brightest thing in the picture, with no edge to it.
+  float air = 0.4 * exp(-1.65 * r) / sqrt(dot(d, d) + 0.05) * through;
 
-  // THE MIST. Laid out round the lamp: how far out, and which way from it.
-  float bearing = d.y / (r + 0.3);
-  // Carried slowly outward, and stirred.
-  vec2 p = vec2(r * 2.2 - t * 0.03, bearing * 3.2);
-  vec2 stir = vec2(mist(p * 1.2 + vec2(0.0, t * 0.013)), mist(p * 1.2 + vec2(5.2, 1.3 - t * 0.011))) - 0.5;
-  // Its body: soft, with not much in it.
-  float body = smoothstep(0.22, 0.72, mist(p * 1.7 + stir * 1.6 + vec2(0.0, t * 0.008)));
-  // In it, loose streams drawn out along the way the light travels: broad ones, and narrower
-  // ones among them. Both are out of focus, with nothing in them as fine as a line.
-  float broad = smoothstep(0.38, 0.62, haze(vec2(r * 2.4 - t * 0.05, bearing * 7.5) + stir * 1.8));
-  float narrow = smoothstep(0.4, 0.63, haze(vec2(r * 3.4 - t * 0.06, bearing * 17.0 + 3.7) + stir * 2.6));
-  float streams = 0.55 * broad + 0.45 * narrow;
-  // Close to the lamp the mist is lit right through, layer on layer, and nothing in it can be
-  // told apart: one even glow. Its body and streams come out as the light thins.
-  float told = smoothstep(0.1, 0.24, r);
-  // It is a bank along the lamp's level, as far above the small letters as below, and it has
-  // no edge: it thins from the middle of the letters outward, a long way, and gives out sooner
-  // or later as its body and its streams are thin or thick there. So its top and its underside
-  // are loose tongues along the light, never a line. It is clear of the end of the page.
-  float off = abs(on.y - ${LEVEL.toFixed(4)}) / 0.43;
-  float bank = 1.0 - smoothstep(0.35, 0.6 + 0.4 * mix(0.7, 0.3 * body + 0.7 * streams, 0.6 + 0.4 * told), off);
-  float thick = bank * mix(1.0, 0.45 + 0.3 * body + 1.0 * streams, told);
-  float glow = air * thick;
+  // Well above the word, and where the light cannot reach by any bend of the smoke, there is
+  // only the dark page. Nothing more is worked out there: the picture lies behind the whole
+  // footer, and most of it is this.
+  float over = max(-fall - 0.2, 0.0) / 0.42;
+  if (on.y < -0.42 && air * (2.3 * exp(-over * over) + 0.4 * exp(-dot(d, d) / 0.02)) < 0.003) {
+    gl_FragColor = vec4(INK, 1.0);
+    return;
+  }
+
+  // THE MIST. First the light in it. It leaves the lamp in broad soft shafts, more of it one
+  // way than another, which swing about slowly and are never quite straight.
+  vec2 q = vec2((at.x - u_light.x) * 0.5, at.y - u_light.y) / u_box.w;
+  q.x += t * 0.03;
+  // Then the smoke it shines through, measured from the lamp in heights of the word and
+  // carried slowly away from it. It is folded, and folded again: large slow folds, and smaller
+  // ones carried on them. Each set moves its own way and at its own pace, so the shapes change
+  // as they drift, and no picture of it ever slides past whole.
+  vec2 fold = vec2(mist(q * 1.5 + vec2(0.0, t * 0.012)), mist(q * 1.5 + vec2(5.2, 1.3 - t * 0.01))) - 0.46;
+  vec2 curl = vec2(
+    mist(q * 3.3 + fold * 2.4 + vec2(1.7, 9.2 + t * 0.016)),
+    mist(q * 3.3 + fold * 2.4 + vec2(8.3 - t * 0.014, 2.8))
+  ) - 0.46;
+  // The shafts are few, broad and out of focus, and right by the lamp, where they would all
+  // come to a point, there are none: only the glow.
+  vec2 fan = vec2(atan(d.y, -d.x) * 2.4 + fold.y * 1.4, 3.0 + t * 0.02);
+  float shafts = mix(1.0, 0.6 + 0.8 * smoothstep(0.3, 0.7, 0.65 * noise(fan) + 0.35 * noise(fan * 2.1 + 7.0)), smoothstep(0.03, 0.3, r));
+  // The smoke is thin, and seen through: soft folds, smaller wisps within them, and pockets
+  // where there is next to none. It is never a solid body, and it has no outline of its own.
+  float cloud = smoothstep(0.15, 0.85, haze(q * 2.4 + fold * 2.8 + curl * 2.0));
+  float wisps = smoothstep(0.22, 0.72, mist(q * vec2(3.4, 7.5) + fold * 1.8 + curl * 3.4 + vec2(t * 0.012, -t * 0.009)));
+  float smoke = cloud * (0.25 + 0.75 * wisps);
+  // Where the light goes. Strongest along the lamp's line, falling away from it with no edge.
+  // It is drawn in toward the far end, to about the height of the letters at the "e", and
+  // opens out toward the lamp, further upward than downward. The folds push it about a little
+  // and make it wider here and narrower there, so it is never straight.
+  float along = min(on.x, 1.2) - 0.65;
+  float lift = fall + (fold.y * 1.1 + curl.y * 0.5) * (0.2 + 0.1 * along);
+  float reach = (lift < 0.0 ? max(0.145 + (along < 0.0 ? 0.13 : 0.36) * along, 0.05) : max(0.145 + 0.24 * along, 0.05)) * (1.0 + 0.45 * fold.x);
+  float lie = exp(-lift * lift / (reach * reach));
+  // Right at the lamp the glare is all there is: the smoke cannot be seen against it. So the
+  // lamp is always the brightest thing, whatever is drifting past it.
+  float glare = exp(-dot(d, d) / 0.007);
+  // The air itself is never empty. There is a thin even haze all through the light, which is
+  // what shows the lamp's own glow; the smoke is only what drifts through it.
+  float near = exp(-dot(d, d) / 0.05);
+  float thick = lie * mix(shafts * (0.26 + 0.2 * near + 1.05 * smoke), 2.1, glare);
+  float glow = air * (thick + 0.4 * exp(-dot(d, d) / 0.02));
 
   // A thin part of the same mist hangs in front of the word, and shows where it is lit.
-  float veil = 0.24 * smoothstep(0.6, 1.6, thick) * (1.0 - exp(-5.0 * air));
+  float veil = 0.24 * smoothstep(0.5, 1.4, thick) * (1.0 - exp(-5.0 * air));
 
   // THE WORD. It has the lamp's light and nothing else. Sharp where it is well lit and the
   // air is clear, softened where the light is failing or a wisp is in front of it.
-  float fuzz = (1.0 - smoothstep(0.03, 0.45, direct)) + veil;
+  // The low mist is in front of the word as well, thickest at the letters' feet. On the left it
+  // has already taken the light. On the right, where the letters are at their brightest, it is
+  // what keeps them from being cut out clean: their lower parts are a little dimmed and a
+  // little softened by it, more the lower they go.
+  float sunk = 0.2 * pow(min(deep / ${(FOOT - 0.44).toFixed(4)}, 1.0), 1.6) * (1.0 - exp(-0.15 * direct));
+  float fuzz = (1.0 - smoothstep(0.03, 0.45, direct)) + veil + 2.0 * sunk;
   float word = shape(on, max(1.3 - log2(2048.0 / u_box.z), 0.0) * fuzz);
 
   // Its bloom: the same shape, far out of focus, as bright as the letters are seen to be.
@@ -208,7 +246,9 @@ void main() {
     float a = float(i) * 1.0472 + 0.4;
     halo += shape(on + 0.011 * vec2(cos(a), sin(a) * u_box.z / u_box.w), wide);
   }
-  halo = halo / 7.0 * (1.0 - exp(-direct)) * 0.32 * bank;
+  // It shows in the mist along the letters' own height, and fades out above and below them.
+  float beside = 1.0 - smoothstep(0.35, 0.88, abs(on.y - ${LEVEL.toFixed(4)}) / 0.43);
+  halo = halo / 7.0 * (1.0 - exp(-direct)) * 0.32 * beside;
 
   // Bright things roll off instead of clipping; the dark stays the page's own ink. The mist and
   // the bloom take the mist's greys. The letters are their own plain white, as bright as they
@@ -216,6 +256,7 @@ void main() {
   // mist behind them, and cover it exactly as far as their shape goes.
   vec3 behind = grey(1.0 - exp(-(glow + halo)));
   vec3 letter = mix(mix(INK, WHITE, 1.0 - exp(-direct)), grey(1.0 - exp(-glow)), veil);
+  letter = mix(letter, INK, sunk);
   vec3 seen = mix(behind, letter, word);
 
   // A photographic grain where there is light, which also keeps the long fades from stepping.
@@ -285,12 +326,19 @@ const DENSEST = 2;
 const MOST = 2_000_000;
 
 /**
- * Starts the light on `canvas`, with the word from `src`. Calls `ready` once
+ * Starts the light on `canvas`, with the word from `src`. The canvas may be taller than `stage`,
+ * the room the word stands in, as long as their bottom edges are the same. Calls `ready` once
  * there is a first picture on it. Returns what stops it. Does nothing, and
  * never calls `ready`, where the browser has no WebGL: the plain wordmark
  * under the canvas is then what is seen.
  */
-export function startLight(canvas: HTMLCanvasElement, src: string, still: boolean, ready: () => void) {
+export function startLight(
+  canvas: HTMLCanvasElement,
+  stage: HTMLElement,
+  src: string,
+  still: boolean,
+  ready: () => void,
+) {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
   const built = gl && program(gl);
   if (!gl || !built) return () => {};
@@ -318,7 +366,9 @@ export function startLight(canvas: HTMLCanvasElement, src: string, still: boolea
   const fit = () => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    dense = Math.min(DENSEST, window.devicePixelRatio || 1, Math.sqrt(MOST / Math.max(1, w * h)));
+    // The canvas is the whole footer, but only the stage and a little above it is costly to draw.
+    const costly = w * Math.min(h, stage.clientHeight * 1.3);
+    dense = Math.min(DENSEST, window.devicePixelRatio || 1, Math.sqrt(MOST / Math.max(1, costly)));
     const wide = Math.round(w * dense);
     const high = Math.round(h * dense);
     if (canvas.width !== wide || canvas.height !== high) {
@@ -356,7 +406,8 @@ export function startLight(canvas: HTMLCanvasElement, src: string, still: boolea
     seen = entry.isIntersecting;
     if (seen) ask();
   });
-  sight.observe(canvas);
+  // The stage, not the canvas: the light comes up when the word is seen, not the footer's first line.
+  sight.observe(stage);
   fit();
 
   wordPicture(src)

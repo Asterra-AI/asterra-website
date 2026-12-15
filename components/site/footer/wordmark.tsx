@@ -30,33 +30,40 @@ const plain: CSSProperties = {
  *
  * Underneath it is the same word done plainly, in the same place. That is
  * what shows until the lit picture is ready, and what stays where it never
- * will be. The canvas fades in over it. It is decoration: the name is said
+ * will be. The canvas fades in over it, and over the whole footer, which must
+ * be `relative` and keep its own content above. It is decoration: the name is said
  * in words in the row above.
  */
 export function Wordmark() {
+  const stage = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const still = !!useReducedMotion();
   const [lit, setLit] = useState(false);
 
   useEffect(() => {
     const el = canvas.current;
-    if (!el) return;
-    return startLight(el, WORD, still, () => setLit(true));
+    const room = stage.current;
+    if (!el || !room) return;
+    return startLight(el, room, WORD, still, () => setLit(true));
   }, [still]);
 
   return (
-    <div aria-hidden className="relative h-[clamp(190px,35.7vw,504px)] overflow-hidden">
-      {/* Sized and placed as `place` in light.ts does it. */}
-      <div className="container-site absolute inset-0 flex items-end">
-        <div style={plain} className="aspect-[238/72] shrink-0" />
+    <>
+      <div ref={stage} aria-hidden className="relative h-[clamp(104px,23vw,316px)] overflow-hidden">
+        {/* Sized and placed as `place` in light.ts does it. */}
+        <div className="container-site absolute inset-0 flex items-end">
+          <div style={plain} className="aspect-[238/72] shrink-0" />
+        </div>
       </div>
+      {/* Behind the whole footer, not only the stage: the light goes up as far as it goes, and meets no edge. */}
       <canvas
         ref={canvas}
+        aria-hidden
         className={cn(
-          "absolute inset-0 size-full transition-opacity duration-700",
+          "pointer-events-none absolute inset-0 size-full transition-opacity duration-700",
           lit ? "opacity-100" : "opacity-0",
         )}
       />
-    </div>
+    </>
   );
 }

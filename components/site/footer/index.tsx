@@ -9,12 +9,14 @@ const quiet = "transition-colors duration-200 hover:text-white focus-visible:out
  * The foot of every page. It stands on the same dark ground as the call to
  * action above it, with nothing drawn between the two. Four columns of links
  * across the full width, one small row, and then the name itself, very
- * large, in a light from the right: the last thing the page shows.
+ * large, in a light from the right: the last thing the page shows. The
+ * light's picture lies behind the whole footer, so it has no edge to stop at.
  */
 export function Footer() {
   return (
-    <footer className="bg-ink text-white">
-      <div className="container-site">
+    <footer className="relative bg-ink text-white">
+      {/* Above the lit picture, which lies behind the whole footer. */}
+      <div className="container-site relative z-10">
         <nav
           aria-label="Footer"
           className="grid grid-cols-2 gap-x-8 gap-y-12 pb-16 pt-2 sm:grid-cols-4 lg:pb-20"
