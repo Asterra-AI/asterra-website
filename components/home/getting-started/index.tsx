@@ -10,12 +10,12 @@ import { Timeline } from "./timeline";
  * only picture, a single line across the page that stands for the two weeks
  * from yes to live, with the four steps along it. See `Timeline`. Behind it
  * all, faintly, the contour lines of a map. They are not this section's
- * own: `Ground` draws them under this section and the next as one, which is
- * why this one has no background of its own to cover them.
+ * own: `Ground` draws them under this section and the two after it as one,
+ * which is why this one has no background of its own to cover them.
  */
 export function GettingStarted() {
   return (
-    <section id="getting-started" className="relative overflow-x-clip pb-36 pt-24 lg:pb-56 lg:pt-36">
+    <section id="getting-started" className="relative overflow-x-clip pb-20 pt-24 lg:pb-28 lg:pt-36">
       <div className="container-site">
         <Reveal amount={0.6}>
           <SectionHeading

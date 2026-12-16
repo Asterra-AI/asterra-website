@@ -3,6 +3,7 @@ import {
   Accuracy,
   BlindSpot,
   Dashboard,
+  Faq,
   FinalCta,
   GettingStarted,
   Ground,
@@ -31,9 +32,10 @@ export default function HomePage() {
       <Dashboard />
       <Proof />
       <Accuracy />
-      {/* One ground under both: the contour lines run from the white section into the dark one. */}
-      <Ground dark="build-my-demo">
+      {/* One ground under all three: the contour lines run down the two white sections and on into the dark one. */}
+      <Ground dark="build-my-demo" plain="faq">
         <GettingStarted />
+        <Faq />
         <FinalCta />
       </Ground>
     </>

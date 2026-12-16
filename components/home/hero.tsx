@@ -10,9 +10,10 @@ import {
   type MotionStyle,
   type MotionValue,
 } from "motion/react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { HERO_LAST_FRAME } from "@/lib/hero-frames";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { cn } from "@/lib/utils";
 import { HeroHaze, type HeroLook } from "./hero-haze";
 import { HeroReel } from "./hero-reel";
 import { HeroScene } from "./hero-scene";
@@ -33,8 +34,10 @@ export const heroPhrases = [
 ] as const;
 
 /**
- * Which opening the hero draws. `light` is the experiment after the footer's wordmark: a lamp
- * and smoke that shows it. `steam` is the one before it. One word to go back.
+ * Which opening the hero draws where the scroll is held (a wide screen with a mouse). `light`
+ * is the one after the footer's wordmark: a lamp low on the left and a dark floor for it to be
+ * seen on. `steam` is the one before it. Phones, tablets and reduced motion always get `steam`:
+ * their opening ends in the page's white, where a dark floor has nowhere to go.
  */
 const LOOK: HeroLook = "light";
 
@@ -62,71 +65,122 @@ const canScrub = () => window.matchMedia(SCRUB_QUERY).matches;
  * through it as soft streams out of the search bar (see `HeroHaze`), the
  * headline and the bar in ink. What follows depends on the device.
  *
- * With a mouse on a wide screen it is scrubbed (`HeroScrub`): the scroll is
+ * With a mouse on a wide screen it is scrubbed (`Scrubbed`): the scroll is
  * held, the steam thickens and the video comes through it, the clip plays
  * with the scroll while the calls hang in the room, and the frame settles
  * into a rounded container.
  *
  * On phones, tablets and touch screens, and for anyone who asked for reduced
- * motion, nothing is held (`HeroPlay`): the opening is one screen, and the
+ * motion, nothing is held (`Played`): the opening is one screen, and the
  * clip plays by itself in a frame underneath (see `HeroReel`). Those devices
  * never download the scrubbing clip.
  *
  * The server cannot know which, so it sends the lighter one and the browser
- * swaps in the scrubbed one straight after loading. Both open identically,
- * so nothing on screen changes when it does.
+ * changes over straight after loading. Only what lies behind the words is
+ * swapped then. The headline and the search bar are the same elements
+ * before and after, so they come in once and stay: a rebuilt headline would
+ * start its entrance over, and the hero would be seen to blink.
  */
 export function Hero() {
   const reduceMotion = useReducedMotion();
-  const scrub = useSyncExternalStore(watchScrub, canScrub, () => false);
-  return scrub && !reduceMotion ? <HeroScrub /> : <HeroPlay still={reduceMotion} />;
-}
-
-function HeroPlay({ still }: { still: boolean }) {
+  const wide = useSyncExternalStore(watchScrub, canScrub, () => false);
+  const scrub = wide && !reduceMotion;
+  const section = useRef<HTMLElement | null>(null);
   const [listening, setListening] = useState(false);
-  const rest = useMotionValue(0);
+
+  /** How far through the held scroll the page is, 0 to 1. Only `Scrubbed` moves it: without it, it rests at 0. */
+  const p = useMotionValue(0);
+  // The video fades in over the first bit of scroll; the content changes from ink-on-white to white-on-video with it.
+  const tone = useTransform(p, VIDEO_IN, [0, 1]);
+  // The type turns from ink to white in the middle of the hand-over, quickly: it is
+  // readable on the pale haze before, on the video after, and spends little time between.
+  const turn = useTransform(tone, [0.34, 0.62], [0, 1]);
+  const contentOpacity = useTransform(p, CONTENT_OUT, [1, 0]);
+  const contentY = useTransform(p, CONTENT_OUT, [0, -48]);
+  const contentScale = useTransform(p, CONTENT_OUT, [1, 0.96]);
+
   return (
-    <section className="relative z-10 bg-white">
-      <div className="relative h-svh overflow-hidden">
-        <div aria-hidden className="absolute inset-0">
-          <HeroHaze look={LOOK} handover={rest} anchorId="hero-search" listening={listening} still={still} />
-        </div>
-        {/* The steam clears to the page's white before the frame below, so the opening has no bottom edge. */}
-        <div
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 h-[26%] bg-[linear-gradient(to_top,#fff_8%,rgb(255_255_255/0))]"
+    <section ref={section} className={cn("relative z-10 bg-white", scrub && "h-[250vh]")}>
+      {/* Scrubbed, it is clipped sideways only: the settled frame's light and shadow need room to fall below it. */}
+      <div className={scrub ? "sticky top-0 h-svh overflow-x-clip" : "relative h-svh overflow-hidden"}>
+        {scrub ? (
+          <Scrubbed section={section} progress={p} tone={tone} listening={listening} />
+        ) : (
+          <Played tone={tone} listening={listening} still={reduceMotion} />
+        )}
+        <HeroContent
+          tone={turn}
+          onFocusChange={setListening}
+          style={{ opacity: contentOpacity, y: contentY, scale: contentScale }}
         />
-        <HeroContent tone={rest} onFocusChange={setListening} />
       </div>
-      <div className="container-site pb-4 pt-2 sm:pb-8">
-        <HeroReel still={still} />
-      </div>
+      {!scrub && (
+        <div className="container-site pb-4 pt-2 sm:pb-8">
+          <HeroReel still={reduceMotion} />
+        </div>
+      )}
     </section>
   );
 }
 
-function HeroScrub() {
-  const section = useRef<HTMLElement | null>(null);
+/** Behind the words where nothing is held: the steam, clearing to the page's white before the frame below. */
+function Played({
+  tone,
+  listening,
+  still,
+}: {
+  tone: MotionValue<number>;
+  listening: boolean;
+  still: boolean;
+}) {
+  return (
+    <>
+      <div aria-hidden className="absolute inset-0">
+        <HeroHaze look="steam" handover={tone} anchorId="hero-search" listening={listening} still={still} />
+      </div>
+      {/* The steam clears to the page's white before the frame below, so the opening has no bottom edge. */}
+      <div
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 h-[26%] bg-[linear-gradient(to_top,#fff_8%,rgb(255_255_255/0))]"
+      />
+    </>
+  );
+}
+
+/**
+ * Behind the words where the scroll is held: the opening, the video that
+ * comes through it, and the calls hung in the room. It reads the scroll of
+ * `section`, the hero itself, and keeps `progress` up to date with it for
+ * the words in front.
+ */
+function Scrubbed({
+  section,
+  progress,
+  tone,
+  listening,
+}: {
+  section: RefObject<HTMLElement | null>;
+  progress: MotionValue<number>;
+  tone: MotionValue<number>;
+  listening: boolean;
+}) {
   const video = useRef<HTMLVideoElement | null>(null);
   const [frameScale, setFrameScale] = useState(0.84);
-  const [listening, setListening] = useState(false);
 
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
   // A light spring takes the edge off wheel steps without lagging the hand.
   const p = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.6 });
+  useEffect(() => {
+    progress.set(p.get());
+    const stop = p.on("change", (v) => progress.set(v));
+    return () => {
+      stop();
+      progress.set(0);
+    };
+  }, [p, progress]);
 
-  // The video fades in over the first bit of scroll; the content changes from ink-on-white to white-on-video with it.
-  const tone = useTransform(p, VIDEO_IN, [0, 1]);
   // The opening is drawn only until the video has fully taken over.
   const hazeOpacity = useTransform(p, [VIDEO_IN[1], VIDEO_IN[1] + 0.02], [1, 0]);
-  // The type turns from ink to white in the middle of the hand-over, quickly: it is
-  // readable on the pale haze before, on the video after, and spends little time between.
-  const turn = useTransform(tone, [0.34, 0.62], [0, 1]);
-
-  // Content
-  const contentOpacity = useTransform(p, CONTENT_OUT, [1, 0]);
-  const contentY = useTransform(p, CONTENT_OUT, [0, -48]);
-  const contentScale = useTransform(p, CONTENT_OUT, [1, 0.96]);
 
   // Frame: full-bleed, then into a rounded container the width of the site.
   const scale = useTransform(p, ZOOM_OUT, [1, frameScale]);
@@ -202,55 +256,63 @@ function HeroScrub() {
   useMotionValueEvent(p, "change", aim);
 
   return (
-    <section ref={section} className="relative z-10 h-[250vh] bg-white">
-      {/* Clipped sideways only: the settled frame's light and shadow need room to fall below it. */}
-      <div className="sticky top-0 h-svh overflow-x-clip">
-        {/* The opening: white up top, steam with a light behind it low down. */}
-        <motion.div aria-hidden style={{ opacity: hazeOpacity }} className="absolute inset-0 overflow-hidden">
-          <HeroHaze look={LOOK} ground handover={tone} anchorId="hero-search" listening={listening} />
-        </motion.div>
+    <>
+      {/* The opening: white up top, steam with a light behind it low down. */}
+      <motion.div aria-hidden style={{ opacity: hazeOpacity }} className="absolute inset-0 overflow-hidden">
+        <HeroHaze look={LOOK} ground handover={tone} anchorId="hero-search" listening={listening} />
+      </motion.div>
 
-        {/* The light the settled frame throws on the page: its own colours, blurred, a little below it. */}
-        <motion.div
+      {/* The light the settled frame throws on the page: its own colours, blurred, a little below it. */}
+      <motion.div
+        aria-hidden
+        style={{ scale, opacity: glow, backgroundImage: `url(${HERO_LAST_FRAME})` }}
+        className="absolute inset-0 origin-center translate-y-9 rounded-[40px] bg-cover bg-center blur-[64px] saturate-[1.35]"
+      />
+
+      {/* The frame */}
+      <motion.div
+        style={{ scale, borderRadius: radius, opacity: tone, boxShadow: shadow }}
+        className="absolute inset-0 origin-center overflow-hidden bg-ink will-change-transform"
+      >
+        <video
+          ref={video}
+          src={src ?? undefined}
+          muted
+          playsInline
+          preload="auto"
           aria-hidden
-          style={{ scale, opacity: glow, backgroundImage: `url(${HERO_LAST_FRAME})` }}
-          className="absolute inset-0 origin-center translate-y-9 rounded-[40px] bg-cover bg-center blur-[64px] saturate-[1.35]"
+          disablePictureInPicture
+          onSeeked={onSeeked}
+          onLoadedMetadata={() => {
+            // The clip may arrive after the visitor has already scrolled: go to where they are.
+            aim(p.get());
+          }}
+          className="absolute inset-0 size-full object-cover"
         />
+        <motion.div aria-hidden style={{ opacity: scrim }} className="absolute inset-0 bg-ink" />
+      </motion.div>
 
-        {/* The frame */}
-        <motion.div
-          style={{ scale, borderRadius: radius, opacity: tone, boxShadow: shadow }}
-          className="absolute inset-0 origin-center overflow-hidden bg-ink will-change-transform"
-        >
-          <video
-            ref={video}
-            src={src ?? undefined}
-            muted
-            playsInline
-            preload="auto"
-            aria-hidden
-            disablePictureInPicture
-            onSeeked={onSeeked}
-            onLoadedMetadata={() => {
-              // The clip may arrive after the visitor has already scrolled: go to where they are.
-              aim(p.get());
-            }}
-            className="absolute inset-0 size-full object-cover"
-          />
-          <motion.div aria-hidden style={{ opacity: scrim }} className="absolute inset-0 bg-ink" />
-        </motion.div>
-
-        {/* What is happening on the phone, hung in the room while the clip plays. */}
-        <HeroScene progress={p} />
-
-        <HeroContent
-          tone={turn}
-          onFocusChange={setListening}
-          style={{ opacity: contentOpacity, y: contentY, scale: contentScale }}
-        />
-      </div>
-    </section>
+      {/* What is happening on the phone, hung in the room while the clip plays. */}
+      <HeroScene progress={p} />
+    </>
   );
+}
+
+/** The line that sets the headline up, and how far each word is from ink (0) toward the lit grey (1). */
+const SET_UP = [
+  ["The", 0],
+  ["voice", 0],
+  ["AI", 0],
+  ["restaurants", 0.35],
+  ["use", 0.76],
+  ["to", 0.95],
+] as const;
+
+/** One word of that line: its own shade of ink on the pale opening, white over the video. */
+function LitWord({ tone, shade, children }: { tone: MotionValue<number>; shade: number; children: string }) {
+  const at = Math.round(11 + 88 * shade);
+  const colour = useTransform(tone, [0, 1], [`rgb(${at}, ${at}, ${at + 1})`, "rgb(255, 255, 255)"]);
+  return <motion.span style={{ color: colour }}>{children}</motion.span>;
 }
 
 /**
@@ -275,44 +337,40 @@ function HeroContent({
     [0, 1],
     ["0 16px 36px rgba(11, 11, 12, 0.17)", "0 2px 30px rgba(0, 0, 0, 0.18)"],
   );
-  // The set-up line is lit by the same light as the steam: full ink on the left, easing
-  // lighter toward the bloom on the right. Over the video both ends are white.
-  const litFrom = textColour;
-  const litTo = useTransform(tone, [0, 1], ["#66635d", "#ffffff"]);
   return (
     <motion.div
       style={style}
       className="container-site relative flex h-full flex-col items-center justify-center pb-[10vh] pt-24 text-center sm:pt-28"
     >
+      {/* It comes in by CSS (`rise-in`), so it is on screen before any script has run. */}
       <motion.h1
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
         style={{ color: textColour, textShadow }}
-        className="type-display w-full max-w-[1200px] text-ink [font-size:clamp(2.375rem,5.4vw,4.75rem)]"
+        className="rise-in type-display w-full max-w-[1200px] text-ink [font-size:clamp(2.375rem,5.4vw,4.75rem)]"
       >
-        {/* Filled with the light, not a flat colour. Its shadow is a filter: a text shadow would show through the fill. */}
-        <motion.span
-          style={{ "--lit-from": litFrom, "--lit-to": litTo } as MotionStyle}
-          className="block bg-[linear-gradient(96deg,var(--lit-from)_38%,var(--lit-to)_100%)] bg-clip-text pb-[0.08em] text-transparent [-webkit-text-fill-color:transparent] [filter:drop-shadow(0_14px_22px_rgb(11_11_12/0.13))] [text-shadow:none]"
-        >
-          The voice AI restaurants use to
-        </motion.span>{" "}
+        {/* The set-up line is lit like the steam: full ink on the left, easing lighter toward the
+            right, a word at a time. Real ink, not a painted gradient or a mask: text filled that
+            way is not counted as the page's largest paint, and the words that rotate under it
+            then are, each time a longer one arrives. */}
+        <span className="block pb-[0.08em]">
+          {SET_UP.map(([word, shade], i) => (
+            <Fragment key={word}>
+              {i > 0 && " "}
+              <LitWord tone={tone} shade={shade}>
+                {word}
+              </LitWord>
+            </Fragment>
+          ))}
+        </span>{" "}
         {/* The part that changes is set a little larger than the line that sets it up. */}
         <RotatingPhrase phrases={heroPhrases} className="mt-[0.04em] [font-size:1.16em]" />
       </motion.h1>
 
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-        className="flex w-full flex-col items-center"
-      >
+      <div className="rise-in flex w-full flex-col items-center [--rise-delay:0.3s]">
         <HeroSearch className="mt-12 sm:mt-16" tone={tone} onFocusChange={onFocusChange} />
         <motion.p style={{ color: lineColour }} className="mt-6 text-[13.5px] text-ink/55 sm:text-sm">
           Free · No sign-up · Talk to it right in your browser
         </motion.p>
-      </motion.div>
+      </div>
     </motion.div>
   );
 }

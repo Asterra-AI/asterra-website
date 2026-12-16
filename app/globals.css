@@ -139,6 +139,21 @@
 }
 
 /* Hide the scrollbar but keep scrolling (mobile sheet). */
+/* The first screen's entrance: up a little and into view. It is CSS, not Motion, on purpose:
+   it runs on the server's HTML the moment it is painted. An entrance driven by script leaves
+   the headline invisible until the script has loaded, which on a slow phone is seconds. */
+@keyframes rise-in {
+  /* Not quite nothing: a browser does not count what it painted at no opacity at all, and
+     would time the page's main paint from some later repaint. */
+  from {
+    opacity: 0.01;
+    transform: translateY(24px);
+  }
+}
+@utility rise-in {
+  animation: rise-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--rise-delay, 0.1s) both;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

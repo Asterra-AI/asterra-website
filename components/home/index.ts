@@ -6,6 +6,7 @@ export { YourWay } from "./your-way";
 export { Dashboard } from "./dashboard";
 export { Proof } from "./proof";
 export { Accuracy } from "./accuracy";
+export { Faq } from "./faq";
 export { FinalCta } from "./final-cta";
 export { GettingStarted } from "./getting-started";
 export { Ground } from "./ground";

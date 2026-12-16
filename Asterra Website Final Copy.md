@@ -291,7 +291,7 @@ The Groups tab claims multi-location routing and per-location menus. Ship that t
 
 **Layout:** headline on the left, an accordion on the right, "All questions →" under it.
 
-- **Will callers know it's AI?** It sounds natural, and most callers just order. If someone asks, it never pretends to be a person.
+- **Will callers know it's AI?** It sounds natural, and most callers just order or book their table. If someone asks, it never pretends to be a person.
 - **What if it can't handle a call?** It tells the caller it's connecting them and transfers to your staff. The reason shows on your dashboard.
 - **Do I keep my phone number?** Yes. Your number forwards to Asterra. Nothing changes for your customers.
 - **Does it work with my POS?** It connects to the POS you already run. Tell us which one and we'll confirm before you commit.
@@ -464,7 +464,7 @@ Four groups. Each answer is one to three sentences.
 
 **The basics**
 
-- **Will callers know it's AI?** It sounds natural, and most callers just order. If someone asks, it never pretends to be a person.
+- **Will callers know it's AI?** It sounds natural, and most callers just order or book their table. If someone asks, it never pretends to be a person.
 - **What if a caller wants a person?** It transfers them right away.
 - **What if it can't handle a call?** It tells the caller it's connecting them and transfers to your staff. If nobody picks up, it takes a message for your dashboard.
 - **Can it take several calls at once?** Yes. No busy signal, no hold.

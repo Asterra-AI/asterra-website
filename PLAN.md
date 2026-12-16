@@ -47,7 +47,7 @@ public/brand/         logos · public/ images per section as they arrive
 **Phase 1 · Home page, section by section**
 1. Hero ✅ · 2. Blind spot ✅ · 3. Hear it for yourself (the toy, mocked call) ✅ · 4. One system for every call (bento) ✅
 5. Made for the way you run (tabs) ✅ · 6. Dashboard (dark) ✅ · 7. Proof ✅ (figures only; quote, name and photo wait on permission) · 8. Accuracy ✅ (light, not dark: held scroll, four titles with a picture each)
-9. Getting started ✅ · 10. FAQ · 11. Final call to action ✅ (dark, on a clean edge; headline and one button to `/demo`, where the form will live) · Footer ✅ (four link columns across the full width, no logo or tagline; the wordmark at its foot, very large, in a light from the right)
+9. Getting started ✅ · 10. FAQ ✅ (heading left, six questions right, one open at a time; on the same contour-line ground as 9 and 11) · 11. Final call to action ✅ (dark, on a clean edge; headline and one button to `/demo`, where the form will live) · Footer ✅ (four link columns across the full width, no logo or tagline; the wordmark at its foot, very large, in a light from the right)
 
 Pricing has no section on the home page (decided 2026-12-14): it gets its own page, `/pricing`. The home page carries one line
 under the final call to action, "Plans from $150/month. See pricing", and the copy doc's Home 10 moves to that page.

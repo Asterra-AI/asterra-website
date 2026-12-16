@@ -292,6 +292,8 @@ export function HeroHaze({
     p.gl.uniform1f(p.voiced, voiced ? 1 : 0);
     p.gl.uniform1f(p.ground, ground ? 1 : 0);
     p.gl.drawArrays(p.gl.TRIANGLES, 0, 3);
+    // Shown once there is a picture in it, and eased in: it starts some time after the words, when the scripts have loaded.
+    if (!el.style.opacity) el.style.opacity = "1";
   });
 
   // A bloom on top of the low resolution, so nothing in it has an edge. Scaled up a touch so the blur has no border.
@@ -299,7 +301,12 @@ export function HeroHaze({
     <canvas
       ref={canvas}
       aria-hidden
-      className={cn("pointer-events-none size-full scale-[1.05] bg-white", LOOKS[look].blur, className)}
+      className={cn(
+        "pointer-events-none size-full scale-[1.05] bg-white opacity-0",
+        !still && "transition-opacity duration-700 ease-out",
+        LOOKS[look].blur,
+        className,
+      )}
     />
   );
 }

@@ -362,13 +362,19 @@ export function startLight(
   let frame = 0;
   let since = 0;
   let dense = 1;
+  // How much of that sharpness is kept. A graphics card that cannot keep up gets a softer
+  // picture at a steady pace, not the sharp one in jerks.
+  let kept = 1;
+  let before = 0;
+  let counted = 0;
+  let late = 0;
 
   const fit = () => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     // The canvas is the whole footer, but only the stage and a little above it is costly to draw.
     const costly = w * Math.min(h, stage.clientHeight * 1.3);
-    dense = Math.min(DENSEST, window.devicePixelRatio || 1, Math.sqrt(MOST / Math.max(1, costly)));
+    dense = kept * Math.min(DENSEST, window.devicePixelRatio || 1, Math.sqrt(MOST / Math.max(1, costly)));
     const wide = Math.round(w * dense);
     const high = Math.round(h * dense);
     if (canvas.width !== wide || canvas.height !== high) {
@@ -382,6 +388,21 @@ export function startLight(
     frame = 0;
     if (stopped || !loaded || !canvas.width || !canvas.height) return;
     if (!since) since = now;
+    // Watch the pace, forty-five frames at a time. If more than half of them came late, draw
+    // a quarter fewer pixels each way from here on. A long gap is the page having been away.
+    const took = now - before;
+    before = now;
+    if (!still && took > 0 && took < 250) {
+      counted++;
+      if (took > 24) late++;
+      if (counted >= 45) {
+        if (late > 22 && kept > 0.45) {
+          kept *= 0.75;
+          fit();
+        }
+        counted = late = 0;
+      }
+    }
     const up = still ? 1 : Math.min(1, (now - since) / 1000 / RISE);
     const { box, light } = place(canvas.clientWidth, canvas.clientHeight);
     gl.uniform2f(uniforms.size, canvas.width, canvas.height);
