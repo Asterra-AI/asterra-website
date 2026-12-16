@@ -26,8 +26,9 @@
    Base
 --------------------------------------------------------------------------- */
 @layer base {
+  /* No `scroll-behavior: smooth` here: Lenis does the smooth scrolling (components/providers/smooth-scroll.tsx),
+     and a page change should land at the top at once. */
   html {
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -58,9 +59,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
     *,
     *::before,
     *::after {

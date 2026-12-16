@@ -1,4 +1,11 @@
+import type Lenis from "lenis";
 import { animate } from "motion/react";
+
+/** The site's smooth scrolling, while it is running. See `components/providers/smooth-scroll.tsx`. */
+let smoother: Lenis | undefined;
+export function setSmoother(lenis: Lenis | undefined) {
+  smoother = lenis;
+}
 
 type Ease = (t: number) => number;
 /** Quick away, slow to land: for a scroll that answers a press from somewhere else on the page. */
@@ -22,10 +29,11 @@ export function scrollToY(
     ease = easeOut,
   }: { duration?: number; instant?: boolean; ease?: Ease } = {},
 ) {
-  // The site sets `scroll-behavior: smooth`, which would turn each step into its
-  // own queued smooth scroll. Steps must apply immediately.
+  // Steps must apply immediately, whatever `scroll-behavior` says.
   const jump = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
   under?.stop();
+  // Whatever glide the wheel had left is dropped, or it would pull against this one.
+  smoother?.reset();
   if (instant) {
     jump(target());
     return;

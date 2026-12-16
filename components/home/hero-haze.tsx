@@ -3,6 +3,7 @@
 import { useAnimationFrame, useInView, type MotionValue } from "motion/react";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { lightFragment } from "./hero-light";
 
 const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }`;
 
@@ -128,8 +129,17 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-/** Soft content: drawn at a fraction of the screen's pixels and scaled up, which also blurs it. */
-const RESOLUTION = 0.34;
+/**
+ * The two openings. `steam` is the first: a soft bloom off the right edge and steam with no
+ * detail. `light` is the experiment after the footer's wordmark: a lamp and smoke that shows
+ * it (hero-light.ts). Each is drawn at a fraction of the screen's pixels and scaled up, which
+ * also blurs it: the steam very soft, the light with enough left for its wisps.
+ */
+const LOOKS = {
+  steam: { fragment: FRAGMENT, resolution: 0.34, blur: "blur-[7px]" },
+  light: { fragment: lightFragment([-0.04, -0.27], [1, -0.17]), resolution: 0.6, blur: "blur-[2px]" },
+} as const;
+export type HeroLook = keyof typeof LOOKS;
 
 type Program = {
   gl: WebGLRenderingContext;
@@ -141,6 +151,7 @@ type Program = {
   energy: WebGLUniformLocation | null;
   turned: WebGLUniformLocation | null;
   voiced: WebGLUniformLocation | null;
+  ground: WebGLUniformLocation | null;
 };
 
 /**
@@ -154,6 +165,8 @@ export function HeroHaze({
   listening,
   voiced = true,
   still,
+  look = "steam",
+  ground = false,
   className,
 }: {
   handover: MotionValue<number>;
@@ -165,6 +178,10 @@ export function HeroHaze({
   voiced?: boolean;
   /** Draw it once and leave it: for visitors who asked for reduced motion. */
   still?: boolean;
+  /** Which opening to draw. */
+  look?: HeroLook;
+  /** The `light` opening only: dark fog coming up from the foot of the screen, for the lamp to be seen in. */
+  ground?: boolean;
   className?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -191,7 +208,7 @@ export function HeroHaze({
       return null;
     };
     const vertex = compile(WebGLRenderingContext.VERTEX_SHADER, VERTEX);
-    const fragment = compile(WebGLRenderingContext.FRAGMENT_SHADER, FRAGMENT);
+    const fragment = compile(WebGLRenderingContext.FRAGMENT_SHADER, LOOKS[look].fragment);
     const linked = gl?.createProgram();
     if (!gl || !vertex || !fragment || !linked) {
       el.style.display = "none";
@@ -221,11 +238,12 @@ export function HeroHaze({
       energy: gl.getUniformLocation(linked, "e"),
       turned: gl.getUniformLocation(linked, "w"),
       voiced: gl.getUniformLocation(linked, "v"),
+      ground: gl.getUniformLocation(linked, "b"),
     };
 
     const fit = () => {
-      el.width = Math.max(2, Math.round(el.clientWidth * RESOLUTION));
-      el.height = Math.max(2, Math.round(el.clientHeight * RESOLUTION));
+      el.width = Math.max(2, Math.round(el.clientWidth * LOOKS[look].resolution));
+      el.height = Math.max(2, Math.round(el.clientHeight * LOOKS[look].resolution));
       gl.viewport(0, 0, el.width, el.height);
     };
     const ro = new ResizeObserver(fit);
@@ -235,7 +253,7 @@ export function HeroHaze({
       ro.disconnect();
       program.current = null;
     };
-  }, []);
+  }, [look]);
 
   useAnimationFrame((time, delta) => {
     const p = program.current;
@@ -272,6 +290,7 @@ export function HeroHaze({
     p.gl.uniform1f(p.energy, voice.current.energy);
     p.gl.uniform1f(p.turned, voice.current.turned);
     p.gl.uniform1f(p.voiced, voiced ? 1 : 0);
+    p.gl.uniform1f(p.ground, ground ? 1 : 0);
     p.gl.drawArrays(p.gl.TRIANGLES, 0, 3);
   });
 
@@ -280,7 +299,7 @@ export function HeroHaze({
     <canvas
       ref={canvas}
       aria-hidden
-      className={cn("pointer-events-none size-full scale-[1.05] bg-white blur-[7px]", className)}
+      className={cn("pointer-events-none size-full scale-[1.05] bg-white", LOOKS[look].blur, className)}
     />
   );
 }

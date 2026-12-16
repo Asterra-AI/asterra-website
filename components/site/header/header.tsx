@@ -12,6 +12,12 @@ import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
 
 const SCROLL_THRESHOLD = 24;
+/** The bar never leaves this close to the top of the page. */
+const ALWAYS = 200;
+/** How far down, in one go, before it leaves: it stays for the first part of a scroll. */
+const HIDE_AFTER = 160;
+/** How far back up before it returns: almost at once, but not for a twitch. */
+const SHOW_AFTER = 10;
 
 /** Routes whose first screen is the painted sky, so the bar starts transparent with white content. */
 function hasOverlayHero(pathname: string) {
@@ -21,6 +27,8 @@ function hasOverlayHero(pathname: string) {
 export function Header() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
+  const [gone, setGone] = useState(false);
+  const [keyed, setKeyed] = useState(false);
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -28,12 +36,30 @@ export function Header() {
   const overlay = hasOverlayHero(pathname);
   // Opening a dropdown does not change the bar; only scrolling (or the mobile sheet) does.
   const solid = !overlay || scrolled || mobileOpen;
+  // Out of the way while reading down the page, back the moment you turn round. It stays
+  // while a menu is open, and while someone is tabbing through it.
+  const away = gone && !openMenu && !mobileOpen && !keyed;
 
   useEffect(() => {
     let raf = 0;
+    let last = Math.max(0, window.scrollY);
+    // How far the page has gone the same way since it last turned: down is positive.
+    let run = 0;
     const update = () => {
       raf = 0;
-      setScrolled(window.scrollY > SCROLL_THRESHOLD);
+      const y = Math.max(0, window.scrollY);
+      const step = y - last;
+      last = y;
+      setScrolled(y > SCROLL_THRESHOLD);
+      if (y < ALWAYS) {
+        run = 0;
+        setGone(false);
+        return;
+      }
+      if (!step) return;
+      run = step > 0 === run > 0 ? run + step : step;
+      if (run > HIDE_AFTER) setGone(true);
+      else if (run < -SHOW_AFTER) setGone(false);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -52,13 +78,19 @@ export function Header() {
     setPrevPathname(pathname);
     setOpenMenu(null);
     setMobileOpen(false);
+    setGone(false);
   }
 
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   return (
     <>
-      <header
+      <motion.header
+        initial={false}
+        animate={{ y: away ? "-100%" : "0%" }}
+        transition={springs.bar}
+        onFocus={(e) => setKeyed(e.target.matches(":focus-visible"))}
+        onBlur={() => setKeyed(false)}
         className={cn(
           "fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-out-quart",
           solid && !mobileOpen && "glass-light",
@@ -115,7 +147,7 @@ export function Header() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <MobileMenu open={mobileOpen} onClose={closeMobile} />
     </>

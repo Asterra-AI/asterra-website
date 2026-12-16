@@ -13,7 +13,7 @@ import {
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HERO_LAST_FRAME } from "@/lib/hero-frames";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { HeroHaze } from "./hero-haze";
+import { HeroHaze, type HeroLook } from "./hero-haze";
 import { HeroReel } from "./hero-reel";
 import { HeroScene } from "./hero-scene";
 import { HeroSearch } from "./hero-search";
@@ -31,6 +31,12 @@ export const heroPhrases = [
   "answer after hours",
   "keep staff on the floor",
 ] as const;
+
+/**
+ * Which opening the hero draws. `light` is the experiment after the footer's wordmark: a lamp
+ * and smoke that shows it. `steam` is the one before it. One word to go back.
+ */
+const LOOK: HeroLook = "light";
 
 /** The clip made for scrubbing: every frame a keyframe, so any of them can be shown at once. Large. */
 const SCRUB_SRC = "/scrollvideo.mov";
@@ -83,7 +89,7 @@ function HeroPlay({ still }: { still: boolean }) {
     <section className="relative z-10 bg-white">
       <div className="relative h-svh overflow-hidden">
         <div aria-hidden className="absolute inset-0">
-          <HeroHaze handover={rest} anchorId="hero-search" listening={listening} still={still} />
+          <HeroHaze look={LOOK} handover={rest} anchorId="hero-search" listening={listening} still={still} />
         </div>
         {/* The steam clears to the page's white before the frame below, so the opening has no bottom edge. */}
         <div
@@ -201,7 +207,7 @@ function HeroScrub() {
       <div className="sticky top-0 h-svh overflow-x-clip">
         {/* The opening: white up top, steam with a light behind it low down. */}
         <motion.div aria-hidden style={{ opacity: hazeOpacity }} className="absolute inset-0 overflow-hidden">
-          <HeroHaze handover={tone} anchorId="hero-search" listening={listening} />
+          <HeroHaze look={LOOK} ground handover={tone} anchorId="hero-search" listening={listening} />
         </motion.div>
 
         {/* The light the settled frame throws on the page: its own colours, blurred, a little below it. */}
